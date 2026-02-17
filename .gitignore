@@ -1,0 +1,23 @@
+# Build
+dist/
+node_modules/
+
+# Données sensibles - NE JAMAIS committer
+data/tokens.json
+data/config.json
+
+# L'état de sync peut être committé (aucune donnée sensible)
+# data/sync-state.json
+
+# Environnement
+.env
+.env.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp

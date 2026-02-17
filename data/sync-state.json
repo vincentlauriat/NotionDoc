@@ -1,0 +1,107 @@
+{
+  "NetDisco::APP_STORE_URLS.txt": {
+    "notionPageId": "30ac45f4-d9f0-8167-bc11-d735a6f1e1c5",
+    "contentHash": "497af4aaee1e45d4fd7afacd6ebfb37f45b70f50ad2885462c488ac193bbc704",
+    "lastSyncedAt": "2026-02-17T14:51:51.091Z",
+    "relativePath": "APP_STORE_URLS.txt",
+    "projectName": "NetDisco"
+  },
+  "NetDisco::ARCHITECTURE.md": {
+    "notionPageId": "30ac45f4-d9f0-81aa-98f0-f81c6bb32f14",
+    "contentHash": "0461773011baf2aef33c80aeb749b5c82a7dc2f494cd12907b7dc96a719b6323",
+    "lastSyncedAt": "2026-02-17T14:51:57.482Z",
+    "relativePath": "ARCHITECTURE.md",
+    "projectName": "NetDisco"
+  },
+  "NetDisco::AppStoreMetadata.md": {
+    "notionPageId": "30ac45f4-d9f0-8131-b133-cff8201e7af1",
+    "contentHash": "2c8148b6c484d5b22d80bff184cbd3da7617fc253f255ca2eb78c30144c72d01",
+    "lastSyncedAt": "2026-02-17T14:51:58.706Z",
+    "relativePath": "AppStoreMetadata.md",
+    "projectName": "NetDisco"
+  },
+  "NetDisco::CLAUDE.md": {
+    "notionPageId": "30ac45f4-d9f0-81d3-b515-ebb0a3971ac8",
+    "contentHash": "ea651c5e97b26d0bac86f01c90831bf4f6a129fa50eb0863827f4af9b8fdda2c",
+    "lastSyncedAt": "2026-02-17T14:52:07.973Z",
+    "relativePath": "CLAUDE.md",
+    "projectName": "NetDisco"
+  },
+  "NetDisco::GITHUB_PAGES_CHECKLIST.md": {
+    "notionPageId": "30ac45f4-d9f0-8101-a856-d22f82261d74",
+    "contentHash": "d8d2eaa9c91b7ce55d5b19bab13c62fdb99cf2926965651ccd39e14abb87ea46",
+    "lastSyncedAt": "2026-02-17T14:52:09.147Z",
+    "relativePath": "GITHUB_PAGES_CHECKLIST.md",
+    "projectName": "NetDisco"
+  },
+  "NetDisco::PRIVACY_POLICY.md": {
+    "notionPageId": "30ac45f4-d9f0-8156-b4d4-c76f31f5ed90",
+    "contentHash": "0e0c7463cd449c2cb79d7748abade1cc2b4cff41f0826461eb48eea1db81140c",
+    "lastSyncedAt": "2026-02-17T14:52:13.292Z",
+    "relativePath": "PRIVACY_POLICY.md",
+    "projectName": "NetDisco"
+  },
+  "NetDisco::ScreenshotsGuide.md": {
+    "notionPageId": "30ac45f4-d9f0-811b-b496-c965a83b2b3d",
+    "contentHash": "0c2f23f41f25c5ba4bb5213cdb41c92b354c7197f4327ae422d6daf5151b5c15",
+    "lastSyncedAt": "2026-02-17T14:52:16.630Z",
+    "relativePath": "ScreenshotsGuide.md",
+    "projectName": "NetDisco"
+  },
+  "NetDisco::TODOS.md": {
+    "notionPageId": "30ac45f4-d9f0-8171-9f99-faee16ab0738",
+    "contentHash": "0387b962e797d7efc3b2e54b7556b77d1805d09d7136bbef01bfbce4c94efd89",
+    "lastSyncedAt": "2026-02-17T14:52:20.987Z",
+    "relativePath": "TODOS.md",
+    "projectName": "NetDisco"
+  },
+  "NetDisco::_bmad-output/planning-artifacts/architecture.md": {
+    "notionPageId": "30ac45f4-d9f0-8170-aee4-fd8149b3cc97",
+    "contentHash": "35de1be660325e39d0cdc1789e15ecd7dbb10c4281689fc00e7b1fc568b93a28",
+    "lastSyncedAt": "2026-02-17T14:53:32.670Z",
+    "relativePath": "_bmad-output/planning-artifacts/architecture.md",
+    "projectName": "NetDisco"
+  },
+  "NetDisco::_bmad-output/planning-artifacts/prd.md": {
+    "notionPageId": "30ac45f4-d9f0-81c2-b50e-d1a0b6931df3",
+    "contentHash": "20e560b033c4474226e4d6bbc5c2e52dc5f2edd8d50d2a0f15c9fe0234a6bc8f",
+    "lastSyncedAt": "2026-02-17T15:22:26.599Z",
+    "relativePath": "_bmad-output/planning-artifacts/prd.md",
+    "projectName": "NetDisco"
+  },
+  "NetDisco::_bmad-output/planning-artifacts/product-brief-DiagnosticsReseau-2026-02-17.md": {
+    "notionPageId": "30ac45f4-d9f0-813a-9082-f087ea0583f1",
+    "contentHash": "c336a6e1cbc213755eb0ed856aa56383481fa21a0e740028b925e12f381799d2",
+    "lastSyncedAt": "2026-02-17T14:53:35.217Z",
+    "relativePath": "_bmad-output/planning-artifacts/product-brief-DiagnosticsReseau-2026-02-17.md",
+    "projectName": "NetDisco"
+  },
+  "NetDisco::_bmad-output/planning-artifacts/research/market-network-diagnostics-macos-research-2026-02-12.md": {
+    "notionPageId": "30ac45f4-d9f0-81f1-90ad-dd53b50a0bba",
+    "contentHash": "800794575a139ab66c4db398201655de1d277950deef4513b5ed9d5f360d96a7",
+    "lastSyncedAt": "2026-02-17T14:53:48.523Z",
+    "relativePath": "_bmad-output/planning-artifacts/research/market-network-diagnostics-macos-research-2026-02-12.md",
+    "projectName": "NetDisco"
+  },
+  "NetDisco::_bmad-output/planning-artifacts/ux-design-specification.md": {
+    "notionPageId": "30ac45f4-d9f0-819e-abfb-dbf6f8473697",
+    "contentHash": "431f8a0866f1327ea7647832f8d9fdd6d5d3652f4f705c82fe428885d519306c",
+    "lastSyncedAt": "2026-02-17T14:53:54.703Z",
+    "relativePath": "_bmad-output/planning-artifacts/ux-design-specification.md",
+    "projectName": "NetDisco"
+  },
+  "NetDisco::NET_DISCO_CHANGES_SUMMARY.txt": {
+    "notionPageId": "30ac45f4-d9f0-813f-8b03-dfcbf73191e1",
+    "contentHash": "fd387e445699bc5340826dc1964005ea4af7321d2eaf58c00279ed00acf07dc0",
+    "lastSyncedAt": "2026-02-17T14:54:03.091Z",
+    "relativePath": "NET_DISCO_CHANGES_SUMMARY.txt",
+    "projectName": "NetDisco"
+  },
+  "NetDisco::WORKFLOWS.md": {
+    "notionPageId": "30ac45f4-d9f0-81bf-af34-c6e425946a36",
+    "contentHash": "31b1f3efe174d88a8961d3cfc07e0ad8008d7954f2069ac3fd710a4b9e11daff",
+    "lastSyncedAt": "2026-02-17T14:55:09.087Z",
+    "relativePath": "WORKFLOWS.md",
+    "projectName": "NetDisco"
+  }
+}
