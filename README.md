@@ -1,180 +1,113 @@
+<p align="center">
+  <img src="docs/assets/banner.png" alt="NotionDoc Banner" width="800">
+</p>
 
-# NotionDoc
+# 🚀 NotionDoc
 
+**Synchronisez votre savoir, sans effort.**
 
-CLI TypeScript pour synchroniser des fichiers locaux (`.md`, `.txt`, `.json`) vers des pages Notion.
+NotionDoc est une CLI TypeScript puissante qui transforme votre structure de fichiers locale en un espace de documentation Notion élégant, organisé et toujours à jour.
 
+[![GitHub license](https://img.shields.io/github/license/vincentlauriat/NotionDoc)](https://github.com/vincentlauriat/NotionDoc/blob/main/LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/vincentlauriat/NotionDoc)](https://github.com/vincentlauriat/NotionDoc/stargazers)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue)](https://www.typescriptlang.org/)
 
-## Ce que fait le projet
+---
 
-1. Scanne un ou plusieurs dossiers locaux avec des patterns glob.
-2. Convertit les fichiers en blocs Notion.
-3. Crée ou met a jour les pages sous une page parent Notion.
-4. Garde un etat local (`data/sync-state.json`) avec hash SHA256 + page ID Notion.
+## ✨ Points forts
 
-## Prerequis
+*   **📂 Synchronisation Intelligente** : Scanne vos dossiers et ne synchronise que ce qui a changé grâce à une détection par hash SHA256 robuste.
+*   **🖼️ Mise en page Premium** : Vos pages Notion sont automatiquement embellies avec des couvertures thématiques, des fils d'Ariane (breadcrumbs) et des bannières de métadonnées.
+*   **🔄 Bidirectionnel** : Modifiez votre Markdown sur Notion et rapatriez les changements localement en une commande.
+*   **📸 Gestion des Images** : Vos images locales sont automatiquement hébergées sur ImgBB et intégrées dans vos pages Notion.
+*   **📦 Multi-format** : Support natif du Markdown, du texte brut et du JSON (avec conversion intelligente en tableaux Notion).
+*   **🔍 Diagnostic Intégré** : Une commande `check` pour valider votre configuration et vos accès en un clin d'œil.
 
-1. Node.js 18+ (Node 20 recommande).
-2. Un token Notion d'integration interne (`NOTION_TOKEN`).
-3. Une page Notion parent partagee avec l'integration.
+---
 
-## Installation
-
+## 🛠️ Installation rapide
 
 ```bash
+# Clonez le projet
+git clone https://github.com/vincentlauriat/NotionDoc.git
+cd NotionDoc
+
+# Installez les dépendances
 npm install
+
+# Compilez le projet
 npm run build
-```
 
-
-Optionnel pour une commande globale locale:
-
-
-```bash
+# (Optionnel) Liez la commande globalement
 npm link
 ```
 
+---
 
-## Configuration rapide
+## 🚀 Démarrage en 3 étapes
 
-1. Creer une integration interne sur [https://www.notion.so/my-integrations](https://www.notion.so/my-integrations)
-2. Copier le token dans `.env`:
+1.  **Authentification** :
+    ```bash
+    notiondoc auth login
+    ```
+2.  **Configuration** : Initialisez un projet dans votre répertoire courant :
+    ```bash
+    notiondoc config init
+    ```
+3.  **Synchronisation** :
+    ```bash
+    # Premier push de vos documents
+    notiondoc sync
+    ```
 
-```bash
-cp .env.example .env
+---
+
+## 🎨 Rendu visuel dans Notion
+
+NotionDoc ne se contente pas de copier du texte. Il crée une véritable **expérience de lecture** :
+
+*   **Couvertures thématiques** : Une image Unsplash est choisie selon le type de fichier (ou dossier).
+*   **Bannières de statut** : Un callout coloré indique la provenance du fichier et l'heure de dernière synchro.
+*   **Fil d'Ariane** : Navigation facilitée entre vos dossiers directement depuis Notion.
+*   **Tableaux JSON** : Vos listes d'objets JSON deviennent de vraies bases de données/tableaux Notion.
+
+---
+
+## ⚙️ Configuration avancée
+
+Dans votre fichier `.env` :
+
+```env
+NOTION_TOKEN=secret_xxx       # Votre jeton d'intégration
+IMGBB_API_KEY=xxx            # Optionnel : Pour l'hébergement d'images
 ```
 
+Pour ignorer des fichiers spécifiques, créez simplement un fichier `.notiondocignore` à la racine de votre projet.
 
-Puis definir:
+---
 
+## 🗺️ Architecture & Concepts
 
-```plain text
-NOTION_TOKEN=secret_xxx
-```
+NotionDoc est conçu pour être modulaire et extensible :
 
-1. Ajouter un projet a synchroniser:
+-   **SyncEngine** : Le cœur de la logique de détection et de décision.
+-   **FileProcessor** : Transforme vos fichiers physiques en structures Notion.
+-   **MediaProcessor** : Gère l'upload et le caching de vos médias.
 
-```bash
-notiondoc config add
-```
+> [!NOTE]
+> Pour plus de détails techniques, consultez la [Documentation de l'Architecture](docs/architecture.md).
 
+---
 
-## Commandes CLI
+## 🚀 Prochaines étapes (Roadmap)
 
+Retrouvez toutes les idées d'évolutions dans le fichier [TODOS.md](TODOS.md) :
+- [ ] Mode "Watch" pour une synchro en temps réel.
+- [ ] Support des bases de données Notion natives.
+- [ ] GitHub Action officielle.
 
-### Auth
+---
 
-
-```bash
-notiondoc auth login
-notiondoc auth logout
-notiondoc auth status
-```
-
-
-`auth login` utilise OAuth et stocke le token dans `data/tokens.json`.`auth status` verifie le token `.env` et/ou le token OAuth stocke.
-
-
-### Config
-
-
-```bash
-notiondoc config list
-notiondoc config add
-notiondoc config remove <name>
-```
-
-
-### Sync
-
-
-```bash
-notiondoc sync
-notiondoc sync <project>
-notiondoc sync --dry-run
-notiondoc sync --force
-notiondoc sync --bidirectional
-```
-
-
-### Status
-
-
-```bash
-notiondoc status
-notiondoc status <project>
-```
-
-
-## Fichiers de donnees locaux
-
-1. `data/config.json`: liste des projets.
-2. `data/sync-state.json`: mapping `{project}::{relativePath}` vers page Notion + hash.
-3. `data/tokens.json`: token OAuth local utilise par `notiondoc auth login/logout/status`.
-
-## Comportement de sync
-
-
-Par défaut, la synchronisation est **unidirectionnelle (code vers Notion)** pour protéger vos fichiers locaux.
-
-1. Nouveau fichier: création d'une page sur Notion.
-2. Fichier modifié (hash local différent): mise à jour complète de la page Notion.
-3. Page Notion modifiée (pour les fichiers `.md`): **uniquement si la synchronisation bidirectionnelle est activée** (`syncDirection: "bidirectional"` dans la config ou option `--bidirectional` en CLI), le contenu Notion est téléchargé et écrase le fichier `.md` local. Sans cela, les modifications Notion sont ignorées.
-4. Fichier et page inchangés: ignoré (skip).
-5. `--force`: force la mise à jour vers Notion même si le hash local est identique.
-6. `--dry-run`: simulation, sans écriture Notion ni persistance d'état.
-
-Le titre Notion est dérivé du chemin relatif sans extension (`/` devient `/`).
-
-
-## Types de conversion
-
-1. `.md`: conversion via `@tryfabric/martian`.
-2. `.txt`: une ligne par paragraphe Notion (lignes longues decoupees).
-3. `.json`:
-    - tableau d'objets plats -> table Notion
-    - sinon -> bloc(s) code JSON
-    - JSON invalide -> callout d'avertissement + code brut
-
-## Architecture
-
-
-Le projet est structuré de manière modulaire :
-
-- **`src/cli/`** : Définition de l'interface ligne de commande (Commander.js).
-- **`src/sync/`** : Logique de synchronisation (Engine, Scanner, Tracker).
-- **`src/notion/`** : Client API Notion et manipulateurs de pages (Creator, Reader).
-- **`src/converters/`** : Transformation des formats (Markdown, JSON, Text) en blocs Notion.
-
-Pour plus de détails, voir [docs/architecture.md](docs/architecture.md).
-
-
-## Documentation complémentaire
-
-1. `docs/architecture.md`
-2. `docs/configuration.md`
-3. `docs/troubleshooting.md`
-4. `README.en.md` (English)
-5. `docs/macos-app-plan.md`
-6. `apps/desktop/README.md`
-
-## Depannage rapide
-
-1. `NOTION_TOKEN not found`:
-    - definir `NOTION_TOKEN` dans `.env`, ou lancer `notiondoc auth login`.
-2. `Project "<name>" not found`:
-    - verifier avec `notiondoc config list`.
-3. OAuth timeout:
-    - verifier `NOTION_REDIRECT_URI` et le port `OAUTH_PORT` (par defaut `3333`).
-4. Echec Notion `unauthorized`:
-    - regenerer le token integration, ou reconnecter OAuth.
-5. Aucune page creee:
-    - verifier `filePatterns`, `exclude` et le partage de la page parent avec l'integration.
-
-## Limites connues
-
-1. Priorite token pour `sync`: `.env` (`NOTION_TOKEN`) puis fallback `data/tokens.json`.
-2. Lors d'un update, le contenu de la page est supprime puis reinsere (pas de patch bloc-a-bloc).
-3. Pas de suppression automatique des pages Notion quand un fichier local est supprime.
-4. Si `exclude` est omis dans `data/config.json`, le scanner applique par defaut:
-`node_modules/**`, `_bmad/**`, `dist/**`, `.git/**`.
+<p align="center">
+  Fait avec ❤️ par <a href="https://github.com/vincentlauriat">Vincent</a>
+</p>
