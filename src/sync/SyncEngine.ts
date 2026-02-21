@@ -207,7 +207,7 @@ export class SyncEngine {
 
         // Dry-run : afficher l'action prévue (CREATE / UPDATE / SKIP)
         if (dryRun) {
-          const blocks = this.processor.toNotionBlocks(file, content);
+          const blocks = await this.processor.toNotionBlocks(file, content);
           const action = needsCreate ? 'PUSH-CREATE' : needsUpdate ? 'PUSH-UPDATE' : 'SKIP';
           logger.dim(`    ${actionPrefix}[${action}] ${file.relativePath} (${blocks.length} blocs)`);
           if (needsCreate) result.created++;
@@ -223,7 +223,7 @@ export class SyncEngine {
           continue;
         }
 
-        const blocks = this.processor.toNotionBlocks(file, content);
+        const blocks = await this.processor.toNotionBlocks(file, content);
         const title = file.filename;
 
         // Résoudre la page parente une seule fois (utile aussi pour le fallback recreate)

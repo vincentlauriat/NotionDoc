@@ -1,10 +1,12 @@
 import * as fs from 'fs/promises';
+import * as path from 'path';
 import { ScannedFile } from './FileScanner';
 import { PageCreator } from '../notion/PageCreator';
 import { MarkdownConverter } from '../converters/MarkdownConverter';
 import { TextConverter } from '../converters/TextConverter';
 import { JsonConverter } from '../converters/JsonConverter';
 import { NotionToMarkdownConverter } from '../converters/NotionToMarkdownConverter';
+import { MediaProcessor } from './MediaProcessor';
 import { computeHash } from '../utils/hash';
 import type { BlockObjectRequest } from '@notionhq/client/build/src/api-endpoints';
 
@@ -15,6 +17,7 @@ export class FileProcessor {
   private textConverter: TextConverter;
   private jsonConverter: JsonConverter;
   private notionToMarkdownConverter: NotionToMarkdownConverter;
+  private mediaProcessor: MediaProcessor;
 
   constructor(notionAccessToken: string) {
     this.notionAccessToken = notionAccessToken;
@@ -23,6 +26,7 @@ export class FileProcessor {
     this.textConverter = new TextConverter();
     this.jsonConverter = new JsonConverter();
     this.notionToMarkdownConverter = new NotionToMarkdownConverter(notionAccessToken);
+    this.mediaProcessor = new MediaProcessor();
   }
 
   /**
@@ -44,12 +48,17 @@ export class FileProcessor {
    * @param content - The raw string content of the file.
    * @returns An array of Notion block requests.
    */
-  toNotionBlocks(file: ScannedFile, content: string): BlockObjectRequest[] {
+  async toNotionBlocks(file: ScannedFile, content: string): Promise<BlockObjectRequest[]> {
     let contentBlocks: BlockObjectRequest[];
     switch (file.extension) {
-      case 'md':
-        contentBlocks = this.markdownConverter.convert(content);
+      case 'md': {
+        const processedMarkdown = await this.mediaProcessor.processMarkdown(
+          content,
+          path.dirname(file.absolutePath)
+        );
+        contentBlocks = this.markdownConverter.convert(processedMarkdown);
         break;
+      }
       case 'txt':
         contentBlocks = this.textConverter.convert(content);
         break;
