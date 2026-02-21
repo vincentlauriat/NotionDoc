@@ -24,7 +24,7 @@ author: Vincent
 ## Executive Summary
 
 
-NotionDoc n'est pas seulement un synchroniseur de fichiers vers Notion: c'est une couche de fiabilite documentaire pour les equipes repo-first.Le produit transforme une pratique fragile (double maintenance locale + Notion) en systeme de publication tracable, controle et coherent.Sa force strategique repose sur un moteur unique partage entre CLI, prompt et desktop macOS, garantissant des comportements identiques et une confiance durable dans l'information publiee.
+NotionDoc n'est pas seulement un synchroniseur de fichiers vers Notion : c'est le chaînon manquant pour les équipes adoptant le **Spec Driven Development (SDD)**. Alors que des outils comme **Bmad** ou **SpecKit** génèrent une documentation technique dense au plus près du code (dans Git), celle-ci reste souvent "invisible" ou intimidante pour les profils non-IT. NotionDoc résout ce problème en synchronisant ces documents vers Notion, offrant un espace de consultation intuitif pour tous, tout en permettant une mise à jour bidirectionnelle fluide entre Notion et le dépôt Git.
 
 
 ## Core Vision
@@ -33,7 +33,7 @@ NotionDoc n'est pas seulement un synchroniseur de fichiers vers Notion: c'est un
 ### Problem Statement
 
 
-Les equipes techniques et produit operent avec deux realites documentaires qui divergent rapidement: la source locale dans Git et la representation collaborative dans Notion.Cette divergence detruit la confiance, ralentit l'execution, et cree un risque decisionnel concret.
+Les équipes techniques et produit opèrent avec deux réalités documentaires qui divergent rapidement : la source locale dans Git (souvent générée automatiquement via des outils de **Spec Driven Development** comme Bmad ou SpecKit) et la représentation collaborative attendue par les métiers. Pour un profil non-IT, naviguer dans un repo Git pour lire des spécifications n'est pas intuitif. Cette barrière à l'entrée détruit la confiance, ralentit l'exécution, et crée un risque décisionnel concret.
 
 
 ### Problem Impact
@@ -53,7 +53,7 @@ Les equipes techniques et produit operent avec deux realites documentaires qui d
 ### Proposed Solution
 
 
-NotionDoc fournit un moteur de synchronisation deterministe, pilote par hash et etat local, puis expose via plusieurs interfaces sans divergence comportementale.L'utilisateur beneficie d'un flux de confiance: simulation, execution, tracabilite, statut.Le systeme couvre a la fois la productivite experte (CLI/prompt) et l'adoption elargie (desktop macOS), sans compromis sur la coherence.
+NotionDoc fournit un pont bidirectionnel entre le monde "repo-first" et l'interface collaborative de Notion. Il permet aux développeurs de continuer à produire de la documentation au cœur du code (via SDD), tout en garantissant que les parties prenantes non-techniques disposent d'un espace de lecture familier et accessible. L'utilisateur bénéficie d'un flux de confiance : la documentation peut être consultée de manière intuitive sur Notion, et les retours métiers effectués directement dans l'interface Notion peuvent être synchronisés vers le code.
 
 
 ### Key Differentiators

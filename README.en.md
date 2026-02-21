@@ -6,13 +6,22 @@
 
 **Synchronize your knowledge, effortlessly.**
 
-NotionDoc is a powerful TypeScript CLI that transforms your local file structure into a sleek, organized, and always up-to-date Notion documentation space.
+NotionDoc is a powerful TypeScript CLI that transforms your local file structure into a sleek, organized, and always up-to-date Notion documentation space. It bridges the gap between technical documentation stored in Git and non-technical stakeholders.
 
 [![GitHub license](https://img.shields.io/github/license/vincentlauriat/NotionDoc)](https://github.com/vincentlauriat/NotionDoc/blob/main/LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/vincentlauriat/NotionDoc)](https://github.com/vincentlauriat/NotionDoc/stargazers)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue)](https://www.typescriptlang.org/)
 
 ---
+
+## 💡 Why NotionDoc?
+
+In a **Spec Driven Development (SDD)** workflow, tools like **Bmad** or **SpecKit** generate rich documentation directly from the code. However, for non-IT team members, reading documentation in a Git repository is not intuitive.
+
+NotionDoc solves this by:
+*   **Accessibility**: Syncing your Git specs to a Notion page accessible to everyone.
+*   **Collaboration**: Allowing business stakeholders to read and edit documentation in Notion.
+*   **Consistency**: Thanks to bidirectional sync, feedback made in Notion can be synced back to your repository.
 
 ## ✨ Key Features
 
