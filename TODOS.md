@@ -5,7 +5,7 @@ Voici une liste d'idées pour améliorer l'outil et étendre ses fonctionnalité
 ## 🎨 Design & Layout
 - [ ] **Templates personnalisés** : Permettre de définir des modèles de blocs Notion (JSON) à appliquer lors de la création de nouvelles pages.
 - [ ] **Support Multi-colonnes** : Gérer la conversion de structures Markdown spécifiques en colonnes Notion.
-- [ ] **Gestion des images locales** : Détecter les images référencées localement dans les fichiers `.md` et les uploader automatiquement sur Notion (ou un service tiers).
+- [x] **Gestion des images locales** : Détection automatique et upload via ImgBB.
 - [ ] **Table des matières** : Ajouter optionnellement un bloc "Table of Contents" en haut des pages volumineuses.
 
 ## 🔄 Synchronisation & Robustesse
@@ -20,8 +20,9 @@ Voici une liste d'idées pour améliorer l'outil et étendre ses fonctionnalité
 - [ ] **Extraction PDF** : Pouvoir importer le contenu texte de fichiers PDF vers Notion.
 
 ## 🛠️ Expérience Utilisateur (DX)
+- [x] **Support des URLs Notion** : Extraction automatique de l'ID de la page depuis une URL lors de la configuration.
 - [x] **Fichier `.notiondocignore`** : Support des fichiers d'exclusion type `.gitignore` à la racine de chaque projet.
-- [x] **Validation de configuration** : Ajout de la commande `notiondoc config check` pour vérifier les tokens et les IDs des pages parentes.
+- [x] **Validation de configuration** : Ajout de la commande `notiondoc config check` pour vérifier les tokens (Notion & ImgBB).
 - [x] **Logs de statistiques** : Génération d'un rapport de durée après chaque synchronisation.
 
 ## 💬 Collaboration
