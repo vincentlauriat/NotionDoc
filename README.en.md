@@ -65,9 +65,15 @@ npm link
     ```
 3.  **Synchronization**:
     ```bash
-    # First push of your documents
-    notiondoc sync
-    ```
+# Standard synchronization
+notiondoc sync
+
+# Watch Mode (real-time)
+notiondoc sync --watch
+
+# Force update (overwrites Notion)
+notiondoc sync --force
+```
 
 ---
 
@@ -100,6 +106,8 @@ To ignore specific files, simply create a `.notiondocignore` file at the root of
 NotionDoc is designed to be modular and extensible:
 
 -   **SyncEngine**: The core detection and decision logic.
+-   `--watch`, `-w`: Monitors local changes and syncs in real-time.
+-   `--force`, `-f`: Ignores hashes and pushes everything to Notion.
 -   **FileProcessor**: Transforms physical files into Notion structures.
 -   **MediaProcessor**: Handles media uploading and caching.
 

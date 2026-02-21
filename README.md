@@ -65,9 +65,15 @@ npm link
     ```
 3.  **Synchronisation** :
     ```bash
-    # Premier push de vos documents
-    notiondoc sync
-    ```
+# Synchronisation standard
+notiondoc sync
+
+# Mode Watch (temps réel)
+notiondoc sync --watch
+
+# Forcer la mise à jour (écrase Notion)
+notiondoc sync --force
+```
 
 ---
 
@@ -101,6 +107,8 @@ NotionDoc est conçu pour être modulaire et extensible :
 
 -   **SyncEngine** : Le cœur de la logique de détection et de décision.
 -   **FileProcessor** : Transforme vos fichiers physiques en structures Notion.
+-   `--watch`, `-w` : Surveille les changements locaux et synchronise en temps réel.
+-   `--force`, `-f` : Ignore les hashs et renvoie tout vers Notion.
 -   **MediaProcessor** : Gère l'upload et le caching de vos médias.
 
 > [!NOTE]
