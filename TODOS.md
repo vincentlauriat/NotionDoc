@@ -9,10 +9,10 @@ Voici une liste d'idées pour améliorer l'outil et étendre ses fonctionnalité
 - [ ] **Table des matières** : Ajouter optionnellement un bloc "Table of Contents" en haut des pages volumineuses.
 
 ## 🔄 Synchronisation & Robustesse
-- [ ] **Mode Watch** : Ajouter une commande `notiondoc watch` qui surveille les dossiers locaux et synchronise les changements en temps réel.
+- [x] **Mode Watch** : Surveillance en temps réel via `notiondoc sync --watch`.
 - [ ] **Gestion des renommages** : Améliorer la détection des fichiers déplacés ou renommés pour éviter de recréer des pages et perdre l'historique Notion.
 - [ ] **Synchronisation des suppressions** : Ajouter une option pour archiver sur Notion les pages dont les fichiers locaux ont été supprimés.
-- [ ] **GitHub Action** : Créer une action officielle pour synchroniser la documentation automatiquement lors d'un `git push`.
+- [x] **GitHub Action** : Automatisation de la synchronisation lors d'un `git push`.
 
 ## 📦 Nouveaux Formats & Sources
 - [ ] **Notion Databases** : Permettre de synchroniser des fichiers CSV ou des tableaux d'objets JSON vers des bases de données Notion plutôt que des pages simples.
