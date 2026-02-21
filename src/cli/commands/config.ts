@@ -242,5 +242,32 @@ export function registerConfigCommand(program: Command): void {
           logger.error(`[${p.name}] Parent page error: ${err.message}`);
         }
       }
+
+      // 3. Valider ImgBB
+      console.log('');
+      logger.info('Checking Image Hosting (ImgBB)...\n');
+      const imgbbKey = process.env.IMGBB_API_KEY;
+      if (!imgbbKey) {
+        logger.warn('IMGBB_API_KEY not found in .env');
+        logger.dim('Local images will not be uploaded to Notion.');
+      } else {
+        try {
+          // Utilisation d'un test simple : une requête vide pour voir si l'API répond
+          // (L'API ImgBB renvoie une erreur 400 si la clé est valide mais l'image absente, 
+          // ou 401 si la clé est invalide)
+          const response = await fetch(`https://api.imgbb.com/1/upload?key=${imgbbKey}`);
+          const result = await response.json() as any;
+
+          if (result.status === 400) {
+            logger.success('ImgBB API Key OK (Ready for uploads)');
+          } else if (result.status === 401 || result.error) {
+            logger.error(`ImgBB API configuration error: ${result.error?.message || 'Invalid Key'}`);
+          } else {
+            logger.warn('ImgBB API unexpected response, key might be invalid.');
+          }
+        } catch (err: any) {
+          logger.error(`ImgBB connectivity error: ${err.message}`);
+        }
+      }
     });
 }
