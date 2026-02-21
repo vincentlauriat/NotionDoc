@@ -4,7 +4,7 @@ import * as fs from 'fs/promises';
 import { ProjectConfig } from '../config/types';
 
 // Toujours exclus, quoi que contienne project.exclude
-const MANDATORY_EXCLUDES = ['node_modules/**', '**/node_modules/**', '.git/**'];
+const MANDATORY_EXCLUDES = ['node_modules/**', '**/node_modules/**', '.git/**', 'Build/**', 'bin/**', 'obj/**', 'dist/**'];
 
 export interface ScannedFile {
   absolutePath: string;

@@ -77,34 +77,49 @@ export class JsonConverter {
   }
 
   private toTable(data: Record<string, unknown>[]): BlockObjectRequest[] {
-    const headers = Object.keys(data[0]);
-    const rows = data.map(row => headers.map(h => String(row[h] ?? '')));
+    if (data.length === 0) return [];
 
-    return [{
-      object: 'block',
-      type: 'table',
-      table: {
-        table_width: headers.length,
-        has_column_header: true,
-        has_row_header: false,
-        children: [
-          {
-            object: 'block',
-            type: 'table_row',
-            table_row: {
-              cells: headers.map(h => [{ type: 'text', text: { content: h } }]),
+    const headers = Object.keys(data[0]);
+    const allRows = data.map(row => headers.map(h => String(row[h] ?? '')));
+
+    // Notion limite les blocs 'table' à 100 enfants (lignes).
+    // On garde 1 ligne pour le header, donc 99 lignes de données par tableau.
+    const CHUNK_SIZE = 99;
+    const tableBlocks: BlockObjectRequest[] = [];
+
+    for (let i = 0; i < allRows.length; i += CHUNK_SIZE) {
+      const chunk = allRows.slice(i, i + CHUNK_SIZE);
+
+      tableBlocks.push({
+        object: 'block',
+        type: 'table',
+        table: {
+          table_width: headers.length,
+          has_column_header: true,
+          has_row_header: false,
+          children: [
+            // Header row
+            {
+              object: 'block',
+              type: 'table_row',
+              table_row: {
+                cells: headers.map(h => [{ type: 'text', text: { content: h } }]),
+              },
             },
-          },
-          ...rows.map(row => ({
-            object: 'block',
-            type: 'table_row',
-            table_row: {
-              cells: row.map(cell => [{ type: 'text', text: { content: cell } }]),
-            },
-          })),
-        ],
-      },
-    } as unknown as BlockObjectRequest];
+            // Data rows
+            ...chunk.map(row => ({
+              object: 'block',
+              type: 'table_row',
+              table_row: {
+                cells: row.map(cell => [{ type: 'text', text: { content: cell } }]),
+              },
+            })),
+          ],
+        },
+      } as any);
+    }
+
+    return tableBlocks;
   }
 
   private chunkString(str: string, size: number): string[] {

@@ -109,6 +109,32 @@ NotionDoc est conçu pour être modulaire et extensible :
 -   **FileProcessor** : Transforme vos fichiers physiques en structures Notion.
 -   `--watch`, `-w` : Surveille les changements locaux et synchronise en temps réel.
 -   `--force`, `-f` : Ignore les hashs et renvoie tout vers Notion.
+
+## 🤖 Automatisation (GitHub Actions)
+
+Vous pouvez automatiser la synchronisation à chaque `git push` en ajoutant un fichier `.github/workflows/sync-notion.yml` :
+
+```yaml
+name: Sync to Notion
+on:
+  push:
+    branches: [main]
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'npm' }
+      - run: npm install && npm run build
+      - run: node dist/index.js sync
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          IMGBB_API_KEY: ${{ secrets.IMGBB_API_KEY }}
+```
+
+> [!IMPORTANT]
+> N'oubliez pas d'ajouter `NOTION_TOKEN` et `IMGBB_API_KEY` dans les **Secrets** de votre dépôt GitHub (Settings > Secrets and variables > Actions).
 -   **MediaProcessor** : Gère l'upload et le caching de vos médias.
 
 > [!NOTE]

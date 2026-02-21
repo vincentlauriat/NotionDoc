@@ -1,0 +1,19 @@
+# Build artifacts
+Build/
+bin/
+obj/
+dist/
+node_modules/
+.npm/
+
+# Temp files
+*.tmp
+*.log
+.DS_Store
+
+# Git
+.git/
+
+# IDE
+.vscode/
+.idea/
