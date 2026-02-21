@@ -6,6 +6,7 @@ import { ConfigManager } from '../../config/ConfigManager';
 import { LocalProjectConfig } from '../../config/types';
 import { LOCAL_CONFIG_FILENAME } from '../../config/paths';
 import { logger } from '../../utils/logger';
+import { extractNotionId, isValidNotionId } from '../../utils/notion';
 
 function prompt(question: string): Promise<string> {
   const rl = readline.createInterface({
@@ -87,10 +88,16 @@ export function registerConfigCommand(program: Command): void {
       const nameInput = await prompt(`Project name [default: ${defaultName}]: `);
       const name = nameInput || defaultName;
 
-      const notionParentPageId = await prompt('Notion parent page ID (from page URL): ');
-      if (!notionParentPageId) {
-        logger.error('Notion parent page ID is required.');
+      const notionInput = await prompt('Notion page URL or ID: ');
+      const notionParentPageId = extractNotionId(notionInput);
+
+      if (!notionParentPageId || !isValidNotionId(notionParentPageId)) {
+        logger.error('Invalid Notion page URL or ID.');
         process.exit(1);
+      }
+
+      if (notionInput !== notionParentPageId) {
+        logger.dim(`  Extracted ID: ${notionParentPageId}`);
       }
 
       const patternsInput = await prompt(
@@ -138,10 +145,16 @@ export function registerConfigCommand(program: Command): void {
       const sourcePathInput = await prompt(`Local path to sync [default: ${process.cwd()}]: `);
       const sourcePath = sourcePathInput || process.cwd();
 
-      const notionParentPageId = await prompt('Notion parent page ID (from page URL): ');
-      if (!notionParentPageId) {
-        logger.error('Notion parent page ID is required.');
+      const notionInput = await prompt('Notion page URL or ID: ');
+      const notionParentPageId = extractNotionId(notionInput);
+
+      if (!notionParentPageId || !isValidNotionId(notionParentPageId)) {
+        logger.error('Invalid Notion page URL or ID.');
         process.exit(1);
+      }
+
+      if (notionInput !== notionParentPageId) {
+        logger.dim(`  Extracted ID: ${notionParentPageId}`);
       }
 
       const patternsInput = await prompt(
