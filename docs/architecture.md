@@ -50,7 +50,7 @@ NotionDoc suit un pipeline simple:
 
 ## Flux detaille d'une commande `sync`
 
-1. Validation `NOTION_TOKEN`.
+1. Resolution du token: `NOTION_TOKEN` (`.env`) puis fallback OAuth `data/tokens.json`.
 2. Chargement des projets depuis la config.
 3. Pour chaque projet:
    - charger etat existant
@@ -70,8 +70,5 @@ NotionDoc suit un pipeline simple:
 3. Batchs de 100 blocs + pause 350 ms: respect des limites Notion et reduction des erreurs de rate-limit.
 4. Stockage local JSON: facile a auditer et versionner (sauf secrets).
 
-## Limites actuelles
-
-1. Pas de retry automatique centralise en cas d'erreur transitoire API.
-2. Pas de suppression dans Notion des pages devenues orphelines (fichiers locaux supprimes).
-3. Strategy update = remplacement complet des blocs (pas de diff bloc-a-bloc).
+1. Stratégie update = remplacement complet des blocs (pas de diff bloc-a-bloc).
+2. Pas de suppression dans Notion des pages devenues orphelines (fichiers locaux supprimés).

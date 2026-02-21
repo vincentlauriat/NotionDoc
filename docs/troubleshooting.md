@@ -50,4 +50,13 @@ Cause:
 Resolution:
 1. Verifier `filePatterns` et `exclude` dans `data/config.json`.
 2. Tester avec `notiondoc sync --dry-run`.
-3. Partager la page parent avec l'integration Notion.
+5. Partager la page parent avec l'integration Notion.
+
+## 6) `Can't edit page on block with an archived ancestor`
+
+Cause:
+1. Le dossier parent (ou un dossier encore plus haut) a été archivé ou supprimé dans Notion, mais l'ID est toujours présent dans le cache local.
+
+Resolution:
+1. NotionDoc gère désormais cela automatiquement en détectant l'archivage et en recréant l'arborescence.
+2. Si le problème persiste, vous pouvez forcer le rafraîchissement en supprimant manuellement `data/sync-state.json`.

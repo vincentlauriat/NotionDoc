@@ -11,7 +11,8 @@ export function registerSyncCommand(program: Command): void {
     .description('Synchronize files to Notion. Omit project name to sync all.')
     .option('-d, --dry-run', 'Show what would be synced without making changes')
     .option('-f, --force', 'Force re-sync even for unchanged files')
-    .action(async (projectName: string | undefined, options: { dryRun?: boolean; force?: boolean }) => {
+    .option('-b, --bidirectional', 'Enable syncing Notion changes downstream to local files')
+    .action(async (projectName: string | undefined, options: { dryRun?: boolean; force?: boolean; bidirectional?: boolean }) => {
       let accessToken = process.env.NOTION_TOKEN;
       let tokenSource = '.env (NOTION_TOKEN)';
 
@@ -20,7 +21,7 @@ export function registerSyncCommand(program: Command): void {
         const stored = await tokenStore.load();
         if (stored?.access_token) {
           accessToken = stored.access_token;
-          tokenSource = 'data/tokens.json (OAuth)';
+          tokenSource = '~/.config/notiondoc/tokens.json (OAuth)';
         }
       }
 
@@ -30,21 +31,24 @@ export function registerSyncCommand(program: Command): void {
       }
 
       const configManager = new ConfigManager();
-      const config = await configManager.load();
+      const { projects: allProjects, source } = await configManager.resolveEffectiveProjects(process.cwd());
+
+      logger.dim(`Using token source: ${tokenSource}`);
+      logger.dim(`Config source: ${source === 'local' ? '.notiondoc.json (local)' : '~/.config/notiondoc/config.json (global)'}`);
 
       let projectsToSync: ProjectConfig[];
 
       if (projectName) {
-        const found = config.projects.find(p => p.name === projectName);
+        const found = allProjects.find(p => p.name === projectName);
         if (!found) {
           logger.error(`Project "${projectName}" not found.`);
-          logger.dim('Run `notiondoc config list` to see available projects.');
-          logger.dim('Run `notiondoc config add` to add a new project.');
+          if (source === 'local') logger.dim('Config locale active (.notiondoc.json).');
+          else logger.dim('Run `notiondoc config list` to see available projects.');
           process.exit(1);
         }
         projectsToSync = [found];
       } else {
-        projectsToSync = config.projects;
+        projectsToSync = allProjects;
       }
 
       if (projectsToSync.length === 0) {
@@ -55,17 +59,22 @@ export function registerSyncCommand(program: Command): void {
       if (options.dryRun) {
         logger.warn('Dry-run mode: no changes will be made to Notion.');
       }
-      logger.dim(`Using token source: ${tokenSource}`);
+
+      if (options.force) {
+        logger.warn('Force mode: Notion pages will be overwritten by local files, even if they have been modified on Notion.');
+      }
 
       const engine = new SyncEngine(accessToken, {
         dryRun: options.dryRun ?? false,
         force: options.force ?? false,
+        bidirectional: options.bidirectional ?? false,
       });
 
       let totalCreated = 0;
       let totalUpdated = 0;
       let totalSkipped = 0;
       let totalErrors = 0;
+      let totalDurationMs = 0;
 
       for (const project of projectsToSync) {
         logger.section(`Syncing project: ${project.name}`);
@@ -74,11 +83,15 @@ export function registerSyncCommand(program: Command): void {
         totalUpdated += result.updated;
         totalSkipped += result.skipped;
         totalErrors += result.errors;
+        totalDurationMs += result.durationMs || 0;
 
         console.log('');
         logger.dim(`  Created : ${result.created}`);
         logger.dim(`  Updated : ${result.updated}`);
         logger.dim(`  Skipped : ${result.skipped}`);
+        if (result.durationMs) {
+          logger.dim(`  Time    : ${(result.durationMs / 1000).toFixed(2)}s`);
+        }
         if (result.errors > 0) {
           logger.error(`  Errors  : ${result.errors}`);
         } else {
@@ -87,13 +100,17 @@ export function registerSyncCommand(program: Command): void {
       }
 
       if (projectsToSync.length > 1) {
-        logger.section('Total');
+        logger.section('Total Summary');
         logger.info(`  Created : ${totalCreated}`);
         logger.info(`  Updated : ${totalUpdated}`);
         logger.dim(`  Skipped : ${totalSkipped}`);
+        logger.info(`  Time    : ${(totalDurationMs / 1000).toFixed(2)}s`);
         if (totalErrors > 0) {
           logger.error(`  Errors  : ${totalErrors}`);
         }
+      } else if (totalDurationMs > 0) {
+        console.log('');
+        logger.info(`Done in ${(totalDurationMs / 1000).toFixed(2)}s`);
       }
 
       if (totalErrors > 0) {

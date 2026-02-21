@@ -1,7 +1,6 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
-
-const TOKENS_PATH = path.join(process.cwd(), 'data', 'tokens.json');
+import { TOKENS_PATH } from '../config/paths';
 
 export interface NotionToken {
   access_token: string;

@@ -1,5 +1,6 @@
 import * as crypto from 'crypto';
 
 export function computeHash(content: string): string {
-  return crypto.createHash('sha256').update(content, 'utf-8').digest('hex');
+  const normalized = content.replace(/\r\n/g, '\n');
+  return crypto.createHash('sha256').update(normalized, 'utf-8').digest('hex');
 }

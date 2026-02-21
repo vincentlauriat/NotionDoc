@@ -12,11 +12,11 @@ export function registerStatusCommand(program: Command): void {
       await tracker.load();
 
       const configManager = new ConfigManager();
-      const config = await configManager.load();
+      const { projects: allProjects } = await configManager.resolveEffectiveProjects(process.cwd());
 
       const projects = projectName
-        ? config.projects.filter(p => p.name === projectName)
-        : config.projects;
+        ? allProjects.filter(p => p.name === projectName)
+        : allProjects;
 
       if (projects.length === 0) {
         logger.warn('No projects configured. Run `notiondoc config add` first.');

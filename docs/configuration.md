@@ -41,6 +41,11 @@ Resolution du token pour `sync`:
 3. `notionParentPageId`: page parent Notion qui recevra les pages generees.
 4. `filePatterns`: patterns glob inclus.
 5. `exclude`: patterns glob exclus.
+   - Valeur proposee par `notiondoc config add`:
+     `node_modules/**`, `dist/**`, `.git/**`.
+   - Si ce champ est omis, le scanner utilise:
+     `node_modules/**`, `_bmad/**`, `dist/**`, `.git/**`.
+6. `syncDirection` (optionnel) : `'push'` (défaut) ou `'bidirectional'`. Indique si `notiondoc` doit écraser les fichiers locaux `.md` avec le contenu modifié depuis Notion.
 
 ## Conseils de patterns
 

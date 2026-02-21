@@ -1,14 +1,29 @@
 import chalk from 'chalk';
 
+export function clearConsoleLine() {
+  if (process.stdout.isTTY && process.stdout.clearLine) {
+    process.stdout.clearLine(0);
+    process.stdout.cursorTo(0);
+  }
+}
+
+function writeLog(...args: any[]) {
+  clearConsoleLine();
+  console.log(...args);
+}
+
 export const logger = {
-  info: (msg: string) => console.log(chalk.blue('ℹ'), msg),
-  success: (msg: string) => console.log(chalk.green('✓'), msg),
-  warn: (msg: string) => console.log(chalk.yellow('⚠'), msg),
-  error: (msg: string) => console.error(chalk.red('✗'), msg),
-  dim: (msg: string) => console.log(chalk.dim(msg)),
+  info: (msg: string) => writeLog(chalk.blue('ℹ'), msg),
+  success: (msg: string) => writeLog(chalk.green('✓'), msg),
+  warn: (msg: string) => writeLog(chalk.yellow('⚠'), msg),
+  error: (msg: string) => {
+    if (process.stdout.isTTY) process.stdout.write('\x1b[2K\r');
+    console.error(chalk.red('✗'), msg);
+  },
+  dim: (msg: string) => writeLog(chalk.dim(msg)),
   section: (msg: string) => {
-    console.log('');
-    console.log(chalk.bold.cyan(`▶ ${msg}`));
-    console.log(chalk.dim('─'.repeat(50)));
+    writeLog('');
+    writeLog(chalk.bold.cyan(`▶ ${msg}`));
+    writeLog(chalk.dim('─'.repeat(50)));
   },
 };

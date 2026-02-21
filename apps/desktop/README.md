@@ -1,6 +1,9 @@
+
 # NotionDoc Desktop (Scaffold)
 
+
 This folder contains the first desktop UI scaffold for the macOS app.
+
 
 ## Current state
 
@@ -12,6 +15,7 @@ This folder contains the first desktop UI scaffold for the macOS app.
 
 ## Run locally
 
+
 ```bash
 cd /Users/vincent/Documents/GitHub/NotionDoc
 npm run build
@@ -21,19 +25,24 @@ npm install
 npm run api
 ```
 
+
 In another terminal:
+
 
 ```bash
 cd /Users/vincent/Documents/GitHub/NotionDoc/apps/desktop
 npm run dev
 ```
 
+
 By default UI uses `http://localhost:4242`.
 Override with:
+
 
 ```bash
 VITE_NOTIONDOC_API_URL=http://localhost:4242 npm run dev
 ```
+
 
 ## Route mapping (implemented)
 
@@ -47,4 +56,6 @@ VITE_NOTIONDOC_API_URL=http://localhost:4242 npm run dev
 
 ## Next integration step
 
+
 Replace HTTP backend with Tauri commands while keeping the same request/response shape.
+

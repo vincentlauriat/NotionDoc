@@ -1,4 +1,16 @@
 #!/usr/bin/env node
+
+// Filtre le warning de dépréciation punycode (DEP0040) provenant des dépendances tierces
+const _emit = process.emit;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+(process.emit as any) = function (event: string, ...args: unknown[]) {
+  if (event === 'warning') {
+    const w = args[0] as Error;
+    if (w?.name === 'DeprecationWarning' && w?.message?.includes('punycode')) return false;
+  }
+  return Reflect.apply(_emit, process, [event, ...args]);
+};
+
 import * as dotenv from 'dotenv';
 import * as path from 'path';
 

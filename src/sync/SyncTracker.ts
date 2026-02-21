@@ -1,12 +1,12 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
-
-const STATE_PATH = path.join(process.cwd(), 'data', 'sync-state.json');
+import { SYNC_STATE_PATH } from '../config/paths';
 
 export interface FileSyncState {
   notionPageId: string;
   contentHash: string;      // SHA256 du contenu lors du dernier sync
   lastSyncedAt: string;     // ISO date
+  notionLastEditedTime?: string; // Date de dernière modif sur Notion lors du dernier sync
   relativePath: string;
   projectName: string;
 }
@@ -14,20 +14,50 @@ export interface FileSyncState {
 // Clé composite : `${projectName}::${relativePath}`
 type SyncStateMap = Record<string, FileSyncState>;
 
+// Clé composite : `${projectName}::${folderRelPath}` → page ID Notion
+type FolderStateMap = Record<string, string>;
+
+interface PersistedState {
+  files: SyncStateMap;
+  folders: FolderStateMap;
+}
+
+/**
+ * Manages the local synchronization state, tracking file hashes and Notion page IDs.
+ * Used to determine if a file needs to be pushed to Notion or pulled.
+ */
 export class SyncTracker {
   private statePath: string;
   private state: SyncStateMap = {};
+  private folderState: FolderStateMap = {};
 
-  constructor(statePath: string = STATE_PATH) {
+  /**
+   * @param statePath - Path where the sync state JSON file is stored.
+   */
+  constructor(statePath: string = SYNC_STATE_PATH) {
     this.statePath = statePath;
   }
 
+  /**
+   * Loads the sync state from disk. 
+   * Supports both modern (nested files/folders) and legacy (flat) formats.
+   */
   async load(): Promise<void> {
     try {
       const raw = await fs.readFile(this.statePath, 'utf-8');
-      this.state = JSON.parse(raw) as SyncStateMap;
+      const parsed = JSON.parse(raw) as PersistedState | SyncStateMap;
+      if ('files' in parsed) {
+        // Nouveau format
+        this.state = (parsed as PersistedState).files ?? {};
+        this.folderState = (parsed as PersistedState).folders ?? {};
+      } else {
+        // Legacy : ancienne structure plate
+        this.state = parsed as SyncStateMap;
+        this.folderState = {};
+      }
     } catch {
       this.state = {};
+      this.folderState = {};
     }
   }
 
@@ -43,9 +73,21 @@ export class SyncTracker {
     this.state[this.key(projectName, relativePath)] = state;
   }
 
+  getFolderPageId(projectName: string, folderRelPath: string): string | undefined {
+    return this.folderState[this.key(projectName, folderRelPath)];
+  }
+
+  setFolderPageId(projectName: string, folderRelPath: string, pageId: string): void {
+    this.folderState[this.key(projectName, folderRelPath)] = pageId;
+  }
+
+  /**
+   * Persists the current sync state to disk as JSON.
+   */
   async persist(): Promise<void> {
     await fs.mkdir(path.dirname(this.statePath), { recursive: true });
-    await fs.writeFile(this.statePath, JSON.stringify(this.state, null, 2), 'utf-8');
+    const data: PersistedState = { files: this.state, folders: this.folderState };
+    await fs.writeFile(this.statePath, JSON.stringify(data, null, 2), 'utf-8');
   }
 
   getProjectStates(projectName: string): FileSyncState[] {

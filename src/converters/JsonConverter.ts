@@ -13,15 +13,6 @@ export class JsonConverter {
   convert(jsonContent: string, filename: string): BlockObjectRequest[] {
     const blocks: BlockObjectRequest[] = [];
 
-    // Heading avec le nom du fichier
-    blocks.push({
-      object: 'block',
-      type: 'heading_2',
-      heading_2: {
-        rich_text: [{ type: 'text', text: { content: filename } }],
-      },
-    } as BlockObjectRequest);
-
     try {
       const parsed = JSON.parse(jsonContent) as unknown;
 

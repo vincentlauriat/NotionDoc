@@ -1,0 +1,153 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 3365 >>
+stream
+BT
+/F2 16 Tf
+1 0 0 1 42 760 Tm
+(NotionDoc - One-Page App Summary) Tj
+/F1 8.7 Tf
+1 0 0 1 42 742 Tm
+(Source basis: README.en.md; docs/en/architecture.md; apps/desktop/README.md; package.json; src/*.ts) Tj
+/F2 11.8 Tf
+1 0 0 1 42 726 Tm
+(What it is) Tj
+/F1 9.7 Tf
+1 0 0 1 42 712 Tm
+(NotionDoc is a TypeScript app centered on a CLI that syncs local .md, .txt, and .json files into) Tj
+/F1 9.7 Tf
+1 0 0 1 42 700 Tm
+(Notion pages.) Tj
+/F1 9.7 Tf
+1 0 0 1 42 688 Tm
+(The repo also includes a desktop UI scaffold that calls a local HTTP API backed by shared core) Tj
+/F1 9.7 Tf
+1 0 0 1 42 676 Tm
+(services.) Tj
+/F2 11.8 Tf
+1 0 0 1 42 659 Tm
+(Who it's for) Tj
+/F2 9.7 Tf
+1 0 0 1 42 645 Tm
+(Primary persona: Not found in repo.) Tj
+/F1 9.7 Tf
+1 0 0 1 42 633 Tm
+(Inferred from behavior: people who maintain local files and publish them into Notion.) Tj
+/F2 11.8 Tf
+1 0 0 1 42 616 Tm
+(What it does) Tj
+/F1 9.7 Tf
+1 0 0 1 42 602 Tm
+(- Scans configured project folders using include/exclude glob rules.) Tj
+/F1 9.7 Tf
+1 0 0 1 42 590 Tm
+(- Converts Markdown, plain text, and JSON into Notion block payloads.) Tj
+/F1 9.7 Tf
+1 0 0 1 42 578 Tm
+(- Creates new Notion pages or updates existing ones under a configured parent page.) Tj
+/F1 9.7 Tf
+1 0 0 1 42 566 Tm
+(- Detects changes with per-file SHA256 hashes and skips unchanged files by default.) Tj
+/F1 9.7 Tf
+1 0 0 1 42 554 Tm
+(- Supports --dry-run simulation and --force updates from the CLI sync command.) Tj
+/F1 9.7 Tf
+1 0 0 1 42 542 Tm
+(- Stores config, OAuth token, and sync state in local data files for repeatable runs.) Tj
+/F1 9.7 Tf
+1 0 0 1 42 530 Tm
+(- Provides a desktop scaffold \(React + local HTTP server\) with Auth, Projects, Sync, and Status) Tj
+/F1 9.7 Tf
+1 0 0 1 42 518 Tm
+(routes.) Tj
+/F2 11.8 Tf
+1 0 0 1 42 501 Tm
+(How it works \(repo-backed architecture\)) Tj
+/F1 9.7 Tf
+1 0 0 1 42 487 Tm
+(- Entry points: src/index.ts \(CLI\) and apps/desktop/server.mjs \(desktop backend API\).) Tj
+/F1 9.7 Tf
+1 0 0 1 42 475 Tm
+(- Core services: AuthService, ProjectConfigService, SyncService, StatusService) Tj
+/F1 9.7 Tf
+1 0 0 1 42 463 Tm
+(\(src/core/services\).) Tj
+/F1 9.7 Tf
+1 0 0 1 42 451 Tm
+(- Sync pipeline: FileScanner -> FileProcessor -> converters -> PageCreator/NotionClient -> state) Tj
+/F1 9.7 Tf
+1 0 0 1 42 439 Tm
+(write.) Tj
+/F1 9.7 Tf
+1 0 0 1 42 427 Tm
+(- State/data: data/config.json \(projects\), data/tokens.json \(OAuth\), data/sync-state.json \(hash +) Tj
+/F1 9.7 Tf
+1 0 0 1 42 415 Tm
+(page IDs\).) Tj
+/F1 9.7 Tf
+1 0 0 1 42 403 Tm
+(- Notion write strategy: batches of 100 blocks with ~350 ms delay between batches.) Tj
+/F3 9.6 Tf
+1 0 0 1 42 391 Tm
+(Data flow: CLI/API request -> token resolution -> project selection -> file scan/hash -> convert) Tj
+/F3 9.6 Tf
+1 0 0 1 42 379 Tm
+(blocks -> create/update page -> persist sync state.) Tj
+/F2 11.8 Tf
+1 0 0 1 42 362 Tm
+(How to run \(minimal\)) Tj
+/F1 9.7 Tf
+1 0 0 1 42 348 Tm
+(- At repo root: npm install && npm run build) Tj
+/F1 9.7 Tf
+1 0 0 1 42 336 Tm
+(- Create env file: cp .env.example .env) Tj
+/F1 9.7 Tf
+1 0 0 1 42 324 Tm
+(- Authenticate: set NOTION_TOKEN in .env OR run notiondoc auth login) Tj
+/F1 9.7 Tf
+1 0 0 1 42 312 Tm
+(- Configure one project: notiondoc config add) Tj
+/F1 9.7 Tf
+1 0 0 1 42 300 Tm
+(- Test first: notiondoc sync --dry-run, then run notiondoc sync) Tj
+/F1 8.7 Tf
+1 0 0 1 42 283 Tm
+(Generated from repository evidence only) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+7 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000267 00000 n 
+0000003684 00000 n 
+0000003754 00000 n 
+0000003829 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+3907
+%%EOF

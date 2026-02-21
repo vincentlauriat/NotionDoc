@@ -11,14 +11,31 @@ function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+/**
+ * Handles the creation and modification of Notion pages and their content blocks.
+ */
 export class PageCreator {
   private accessToken: string;
 
+  /**
+   * @param accessToken - The Notion access token to use for API calls.
+   */
   constructor(accessToken: string) {
     this.accessToken = accessToken;
   }
 
-  async create(parentPageId: string, title: string, blocks: BlockObjectRequest[]): Promise<string> {
+  /**
+   * Creates a new page in Notion under a parent page.
+   * If the number of blocks exceeds Notion's API limit, it appends the remaining blocks in batches.
+   * 
+   * @param parentPageId - The ID of the parent page.
+   * @param title - The title of the new page.
+   * @param blocks - The content blocks to add.
+   * @param icon - Optional emoji icon for the page.
+   * @param cover - Optional cover image URL for the page.
+   * @returns A promise resolving to the ID of the newly created page.
+   */
+  async create(parentPageId: string, title: string, blocks: BlockObjectRequest[], icon?: string, cover?: string): Promise<string> {
     const client = getNotionClient(this.accessToken);
 
     const initialBlocks = blocks.slice(0, BLOCKS_PER_REQUEST);
@@ -31,6 +48,8 @@ export class PageCreator {
           title: [{ type: 'text', text: { content: title } }],
         },
       },
+      icon: icon ? { type: 'emoji', emoji: icon as any } : undefined,
+      cover: cover ? { type: 'external', external: { url: cover } } : undefined,
       children: initialBlocks as Parameters<typeof client.pages.create>[0]['children'],
     });
 
@@ -42,10 +61,20 @@ export class PageCreator {
     return page.id;
   }
 
-  async update(pageId: string, title: string, blocks: BlockObjectRequest[]): Promise<void> {
+  /**
+   * Updates an existing Notion page by replacing its entire content.
+   * The content is cleared first and then re-appended in batches if necessary.
+   * 
+   * @param pageId - The ID of the page to update.
+   * @param title - The new title for the page.
+   * @param blocks - The new content blocks.
+   * @param icon - Optional emoji icon for the page.
+   * @param cover - Optional cover image URL for the page.
+   */
+  async update(pageId: string, title: string, blocks: BlockObjectRequest[], icon?: string, cover?: string): Promise<void> {
     const client = getNotionClient(this.accessToken);
 
-    // Mettre à jour le titre
+    // Mettre à jour le titre et l'icône
     await client.pages.update({
       page_id: pageId,
       properties: {
@@ -53,6 +82,8 @@ export class PageCreator {
           title: [{ type: 'text', text: { content: title } }],
         },
       },
+      icon: icon ? { type: 'emoji', emoji: icon as any } : undefined,
+      cover: cover ? { type: 'external', external: { url: cover } } : undefined,
     });
 
     // Supprimer tous les blocs existants, puis réinsérer
@@ -62,6 +93,11 @@ export class PageCreator {
     await this.appendBlocks(pageId, blocks);
   }
 
+  /**
+   * Deletes all child blocks from a Notion page.
+   * 
+   * @param pageId - The ID of the page to clear.
+   */
   private async clearPageBlocks(pageId: string): Promise<void> {
     const client = getNotionClient(this.accessToken);
     let hasMore = true;
@@ -88,6 +124,12 @@ export class PageCreator {
     }
   }
 
+  /**
+   * Appends blocks to a Notion page or block in batches to respect API limits.
+   * 
+   * @param pageId - The ID of the target page or block.
+   * @param blocks - The blocks to append.
+   */
   private async appendBlocks(pageId: string, blocks: BlockObjectRequest[]): Promise<void> {
     const client = getNotionClient(this.accessToken);
 
