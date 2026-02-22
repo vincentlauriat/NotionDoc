@@ -7,7 +7,7 @@ data/tokens.json
 data/config.json
 
 # L'état de sync peut être committé (aucune donnée sensible)
-# data/sync-state.json
+data/sync-state.json
 
 # Environnement
 .env
@@ -21,3 +21,10 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+.claude/
+.gemini/
+
+#BMAD
+_bmad/
+_bmad-output/
+.agent/
