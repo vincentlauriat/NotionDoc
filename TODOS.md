@@ -57,12 +57,12 @@ Voici une liste d'idées pour améliorer l'outil et étendre ses fonctionnalité
 
 ### 🛠️ Ergonomie CLI améliorée
 
-- [ ] **Rapport de sync en Markdown** : Générer un fichier `sync-report.md` après chaque sync avec la liste des pages créées/mises à jour/archivées et les erreurs rencontrées.
-- [ ] **Barre de progression interactive** : Afficher une barre de progression en temps réel (`[=====>    ] 5/12 fichiers`) pendant les syncs longues via `cli-progress`.
-- [ ] **Commande `notiondoc export`** : Raccourci pour `notiondoc sync --bidirectional` qui tire tout le contenu Notion d'un projet vers le dossier local sans push.
-- [ ] **Logs structurés JSON** : Option `--json` pour produire la sortie du CLI au format JSON (utile pour l'intégration dans des pipelines CI/CD et l'analyse automatisée).
-- [ ] **Cache des utilisateurs Notion** : Persister la liste des membres du workspace dans un fichier cache (`~/.config/notiondoc/users-cache.json`) avec TTL de 24h pour éviter l'appel `users.list()` à chaque sync.
-- [ ] **Commande `notiondoc open <fichier>`** : Ouvrir directement la page Notion correspondante à un fichier local dans le navigateur par défaut.
+- [x] **Rapport de sync en Markdown** : Générer un fichier `sync-report.md` après chaque sync avec la liste des pages créées/mises à jour/archivées et les erreurs rencontrées.
+- [x] **Barre de progression interactive** : Afficher une barre de progression en temps réel (`[=====>    ] 5/12 fichiers`) pendant les syncs longues.
+- [x] **Commande `notiondoc export`** : Raccourci pour `notiondoc sync --bidirectional` qui tire tout le contenu Notion d'un projet vers le dossier local sans push.
+- [x] **Logs structurés JSON** : Option `--json` pour produire la sortie du CLI au format JSON (utile pour l'intégration dans des pipelines CI/CD et l'analyse automatisée).
+- [x] **Cache des utilisateurs Notion** : Persister la liste des membres du workspace dans un fichier cache (`~/.config/notiondoc/users-cache.json`) avec TTL de 24h pour éviter l'appel `users.retrieve()` à chaque sync.
+- [x] **Commande `notiondoc open <fichier>`** : Ouvrir directement la page Notion correspondante à un fichier local dans le navigateur par défaut.
 
 ### ⚡ Performance & Architecture
 

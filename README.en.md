@@ -113,14 +113,28 @@ To ignore specific files, simply create a `.notiondocignore` file at the root of
 
 NotionDoc is designed to be modular and extensible:
 
--   **SyncEngine**: The core detection and decision logic.
--   **FileProcessor**: Transforms physical files into Notion structures.
--   **ConfigManager**: Resolves local (`.notiondoc.json`) and global configuration.
--   `--watch`, `-w`: Monitors local changes and syncs in real-time.
--   `--force`, `-f`: Ignores hashes and pushes everything to Notion.
--   `--bidirectional`, `-b`: Enables downstream sync from Notion changes back to local files.
--   `--no-archive`: Disables automatic archiving of orphan Notion pages.
--   `--with-comments`: In bidirectional mode, appends Notion comments to local Markdown files.
+- **SyncEngine**: The core detection and decision logic (push/pull/skip/conflict).
+- **FileProcessor**: Transforms physical files into Notion structures.
+- **ConfigManager**: Resolves local (`.notiondoc.json`) and global configuration.
+- **CommentReader**: Fetches Notion comments (page-level and inline) and resolves author names.
+- **UserCache**: Persistent Notion user cache (`~/.config/notiondoc/users-cache.json`, 24h TTL).
+- **RenameDetector**: Detects file renames/moves to preserve Notion page history.
+- **WatchEngine**: Watches the filesystem and triggers sync in real-time.
+
+**`notiondoc sync` options:**
+
+- `--watch`, `-w`: Monitors local changes and syncs in real-time
+- `--force`, `-f`: Ignores hashes and pushes everything to Notion
+- `--bidirectional`, `-b`: Enables downstream sync from Notion → local
+- `--no-archive`: Disables automatic archiving of orphan Notion pages
+- `--with-comments`: Fetches Notion comments (page and inline) and appends them to local Markdown files
+- `--report [path]`: Writes a Markdown sync report after each run (default: `sync-report.md`)
+- `--json`: Structured JSON output, silences all logs (useful for CI/CD pipelines)
+
+**Other commands:**
+
+- `notiondoc export [project]`: Pulls all Notion content → local without pushing local files
+- `notiondoc open <file>`: Opens the corresponding Notion page in the default browser
 
 ## 🤖 CI/CD Automation
 
@@ -190,11 +204,12 @@ sync-to-notion:
 ## 🚀 Roadmap
 
 Find all future ideas in the [TODOS.md](TODOS.md) file:
-- [ ] Improve sync resilience (retry/backoff + better rate-limit handling).
-- [ ] Add block-level Notion diffing (avoid full content replacement).
-- [ ] Handle orphan pages (locally deleted files).
-- [ ] Improve observability (structured logs, runId correlation).
-- [ ] Finalize desktop macOS scaling path.
+
+- [ ] Block-level Notion diffing (avoid full content replacement on each update).
+- [ ] Parallel ImgBB uploads to reduce sync time on image-heavy docs.
+- [ ] ImgBB cache by image hash (avoid re-uploading an already published image).
+- [ ] Notion token encryption via system keychain (`keytar`).
+- [ ] Notion → local webhook for automatic pull on Notion-side changes.
 
 ---
 

@@ -35,8 +35,8 @@ export interface SyncOptions {
   force: boolean;
   bidirectional?: boolean;
   noArchive?: boolean;      // Désactive l'archivage des orphelins (override autoArchiveOrphans)
-  withComments?: boolean;   // Rapatrie les commentaires Notion dans les fichiers locaux (mode bidirectionnel)
-  pullOnly?: boolean;       // Mode export : tire Notion → local uniquement, sans pousser de fichiers locaux
+  withComments?: boolean;   // Rapatrie les commentaires Notion (page et inline) dans les fichiers .md locaux
+  pullOnly?: boolean;       // Mode export : tire Notion → local uniquement, sans pousser de fichiers locaux ni archiver
 }
 
 export interface SyncResult {

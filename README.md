@@ -78,35 +78,39 @@ npm link
 
 3. **Synchronisation** :
 
-# Synchronisation standard
+    ```bash
+    # Synchronisation standard (local → Notion)
+    notiondoc sync
 
+    # Mode Watch (temps réel)
+    notiondoc sync --watch
 
-notiondoc sync
+    # Forcer la mise à jour (écrase Notion)
+    notiondoc sync --force
 
+    # Exporter tout Notion → local (sans push)
+    notiondoc export
 
-# Mode Watch (temps réel)
+    # Ouvrir la page Notion d'un fichier dans le navigateur
+    notiondoc open docs/architecture.md
 
+    # Générer un rapport Markdown après la sync
+    notiondoc sync --report
 
-notiondoc sync --watch
+    # Sortie JSON structurée (CI/CD)
+    notiondoc sync --json
+    ```
 
-
-# Forcer la mise à jour (écrase Notion)
-
-
-notiondoc sync --force
-
-
-```plain text
 ---
 
 ## 🎨 Rendu visuel dans Notion
 
 NotionDoc ne se contente pas de copier du texte. Il crée une véritable **expérience de lecture** :
 
-*   **Couvertures thématiques** : Une image Unsplash est choisie selon le type de fichier (ou dossier).
-*   **Bannières de statut** : Un callout coloré indique la provenance du fichier et l'heure de dernière synchro.
-*   **Fil d'Ariane** : Navigation facilitée entre vos dossiers directement depuis Notion.
-*   **Tableaux JSON** : Vos listes d'objets JSON deviennent de vraies bases de données/tableaux Notion.
+- **Couvertures thématiques** : Une image Unsplash est choisie selon le type de fichier (ou dossier).
+- **Bannières de statut** : Un callout coloré indique la provenance du fichier et l'heure de dernière synchro.
+- **Fil d'Ariane** : Navigation facilitée entre vos dossiers directement depuis Notion.
+- **Tableaux JSON** : Vos listes d'objets JSON deviennent de vraies bases de données/tableaux Notion.
 
 ---
 
@@ -128,14 +132,28 @@ Pour ignorer des fichiers spécifiques, créez simplement un fichier `.notiondoc
 
 NotionDoc est conçu pour être modulaire et extensible :
 
-- **SyncEngine** : Le cœur de la logique de détection et de décision.
+- **SyncEngine** : Le cœur de la logique de détection et de décision (push/pull/skip/conflict).
 - **FileProcessor** : Transforme vos fichiers physiques en structures Notion.
 - **ConfigManager** : Gère la résolution de configuration locale (`.notiondoc.json`) et globale.
-- `--watch`, `-w` : Surveille les changements locaux et synchronise en temps réel.
-- `--force`, `-f` : Ignore les hashs et renvoie tout vers Notion.
-- `--bidirectional`, `-b` : Active la synchronisation descendante des changements Notion vers les fichiers locaux.
-- `--no-archive` : Désactive l'archivage automatique des pages Notion orphelines.
-- `--with-comments` : En mode bidirectionnel, ajoute les commentaires Notion dans les fichiers Markdown locaux.
+- **CommentReader** : Récupère les commentaires Notion (page et inline) et résout les noms d'auteurs.
+- **UserCache** : Cache persistant des utilisateurs Notion (`~/.config/notiondoc/users-cache.json`, TTL 24h).
+- **RenameDetector** : Détecte les renommages/déplacements de fichiers pour préserver l'historique Notion.
+- **WatchEngine** : Surveille le système de fichiers et déclenche la sync en temps réel.
+
+**Options `notiondoc sync` :**
+
+- `--watch`, `-w` : Surveille les changements locaux et synchronise en temps réel
+- `--force`, `-f` : Ignore les hashs et renvoie tout vers Notion
+- `--bidirectional`, `-b` : Active la synchronisation descendante Notion → local
+- `--no-archive` : Désactive l'archivage automatique des pages Notion orphelines
+- `--with-comments` : Rapatrie les commentaires Notion (page et inline) dans les fichiers Markdown locaux
+- `--report [chemin]` : Génère un rapport Markdown après la sync (défaut : `sync-report.md`)
+- `--json` : Sortie JSON structurée, silences les logs (utile en CI/CD)
+
+**Autres commandes :**
+
+- `notiondoc export [projet]` : Tire tout le contenu Notion → local sans push
+- `notiondoc open <fichier>` : Ouvre la page Notion correspondante dans le navigateur par défaut
 
 ![ai-generated-image.png](https://prod-files-secure.s3.us-west-2.amazonaws.com/ada318be-ae70-4685-9348-646393522b77/4cbcdff1-4cc3-44b8-8c27-eceb531d9f69/ai-generated-image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466SBEWF6FV%2F20260221%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20260221T231900Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEOz%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDtygnPLe8dVVGEAnl4GnB5jHvJt8hr3HHDIrbqu9MxngIgQF4J%2B668VyjD3srMONUEmp2xnqjKyfRUv8pUgcrxevwqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDFVh7uDw7pD0YH6ShCrcA42s4fwa3JbBUwEjgYM67bR%2BNbAcqN7HLtXOBRF7xNZdxEhaJ1rbV4BIcT1arGEEQWLH%2BaDF7hYT9v929LNb6d57oTROqXJDJF3WdxV6vyIYgGuYBMhiRK4DW3R%2BatrlbYq1MI7LKlKr4%2FlblCpf7JrqLwHdG6ECP4KFyM0rMfj8mAu6C8O9h28AXp2AWe85Ur03swDny5LYNZ9Q2QbiZ3KgMkOITRvj5zlKtqrSECtKFW1tQilAMKu9fi391Gs2wA2iVM7DF1t8qRKe4pR9SjBK4t7LdxwA7vA6moLUgHM14f%2BD7gtrW0b1%2FBPLWaU52bH41RqeaCoTMDxTULu4c%2BhqDr1HyO4CYbL0pw3glpoxsCqhk8kHtqK4PhnDjf064iNoDbscSCUVWivAxZf9yh1BKKNnWCEBiKjbztJP1NQmbAQFbb0mfws3CZU7wQPN1CnPMDlakB%2Fa5MIK9HbK%2FVhqzpRlzVLZu%2FQ5CvvMGzTZEE%2BrLLiXcg4Snz6PZBoNqYHQsgaaYqcihJ5u0676GTGledDx3OARzaWnInEQ6E1a2E%2Bz237gZAs9QxEd%2F5WO1GBHCXvCMv7gK13Dz23YCHiFifOyRx7PCmXV7C%2Fwos5IlTb4wlhjmoeWdpteMN6k6MwGOqUBMfXPjvsMf0eIQ9cYymO7ea5r3TVMXF054yhNXwS9m90gqb%2Bxs1dhSZ0h4HKBuwmh0ZJmJFerX4vrZfJxIkvSOoRLVKwD5OE6tc1wwh%2Bb4dPLQjI9QIyBfpAxCJh%2FW8MxvBDoSCGnsYasZmXwY48GQuOiimnAbyLx2ZCCSfErOogMn%2FwG%2BQcFwG%2B80Po3K332GHSijWbWrfBqGtq1dilzGhCR%2FoNx&X-Amz-Signature=fa948dad5593499b2b043555da4e490cb76f181ab2fb637f0edc479397433bdc&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject)
 
@@ -205,11 +223,10 @@ sync-to-notion:
 
 ## 🚀 Prochaines étapes (Roadmap)
 
-
 Retrouvez toutes les idées d'évolutions dans le fichier [TODOS.md](TODOS.md) :
 
-- [ ] Renforcer la résilience sync (retry/backoff + gestion fine des rate-limits).
-- [ ] Diff bloc-à-bloc Notion (éviter le remplacement complet).
-- [ ] Gestion des orphelins (fichiers supprimés localement).
-- [ ] Durcir l'observabilité (logs structurés, corrélation runId).
-- [ ] Finaliser la montée en puissance desktop macOS.
+- [ ] Diff bloc-à-bloc Notion (éviter le remplacement complet des blocs à chaque update).
+- [ ] Paralléliser les uploads ImgBB pour réduire la durée de sync sur les docs riches en images.
+- [ ] Cache ImgBB par hash d'image (éviter de ré-uploader une image déjà publiée).
+- [ ] Chiffrement du token Notion via le keychain système (`keytar`).
+- [ ] Webhook Notion → local pour un pull automatique lors de modifications côté Notion.

@@ -213,11 +213,13 @@ export class SyncEngine {
 
   /**
    * Synchronizes an entire project.
-   * 1. Scans local files.
-   * 2. For each file, compares local hash with tracked hash.
-   * 3. Handles conflicts and bidirectional sync if enabled.
-   * 4. Pushes changes to Notion or pulls from Notion accordingly.
-   * 
+   * 1. Detects file renames/moves before the main loop.
+   * 2. Scans local files.
+   * 3. For each file, compares local hash with tracked hash and Notion last-edited time.
+   * 4. Pushes (create/update) or pulls from Notion depending on which side is newer.
+   * 5. Archives orphan Notion pages for locally deleted files (unless `noArchive` or `pullOnly`).
+   * 6. In bidirectional mode, pulls Notion pages that have no local counterpart.
+   *
    * @param project - The project configuration to sync.
    * @returns A summary of the synchronization results.
    */
@@ -315,8 +317,17 @@ export class SyncEngine {
   }
 
   /**
-   * Synchronise un seul fichier.
-   * Utilisé à la fois par syncProject et potentiellement par un Watcher.
+   * Synchronise un seul fichier local avec sa page Notion correspondante.
+   * Détermine l'action à effectuer (PUSH-CREATE, PUSH-UPDATE, PULL, SKIP) en comparant
+   * le hash local, l'état tracké et la date de dernière modification Notion.
+   *
+   * En mode `pullOnly` (commande `export`), les opérations PUSH sont silencieusement ignorées.
+   *
+   * @param project - Configuration du projet en cours de sync.
+   * @param file - Fichier local à synchroniser.
+   * @param result - Compteurs de résultats à incrémenter.
+   * @param current - Position courante dans la liste (pour la barre de progression TTY).
+   * @param total - Nombre total de fichiers (pour la barre de progression TTY).
    */
   async syncFile(project: ProjectConfig, file: ScannedFile, result: SyncResult, current?: number, total?: number): Promise<void> {
     if (process.stdout.isTTY && !this.options.dryRun && current !== undefined && total !== undefined) {

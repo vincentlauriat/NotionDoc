@@ -2,84 +2,105 @@
 
 ## Vue d'ensemble
 
-NotionDoc suit un pipeline simple, avec un mode push par defaut et une option bidirectionnelle:
+NotionDoc suit un pipeline de synchronisation bidirectionnel optionnel :
 
-1. CLI (`src/cli`) parse la commande.
-2. Configuration projet chargee depuis `data/config.json`.
-3. Scan des fichiers locaux via glob.
-4. Conversion contenu fichier -> blocs Notion.
-5. Creation/mise a jour des pages Notion.
-6. Persistance de l'etat de sync dans `data/sync-state.json`.
-7. (Optionnel) Synchronisation descendante Notion -> local en mode bidirectionnel.
+1. CLI (`src/cli`) parse la commande et les options.
+2. Configuration projet chargée depuis `.notiondoc.json` (local) ou `~/.config/notiondoc/config.json` (global).
+3. Détection des renommages/déplacements de fichiers avant la boucle principale.
+4. Scan des fichiers locaux via glob.
+5. Pour chaque fichier : lecture, hash, décision push/pull/skip.
+6. Création/mise à jour des pages Notion (push).
+7. Persistance de l'état dans `~/.config/notiondoc/sync-state.json`.
+8. (Optionnel) Rapatriement des pages Notion sans fichier local correspondant (pull).
 
 ## Composants
 
-### Entree CLI
+### Entrée CLI
 
-1. `src/index.ts`: point d'entree, charge `.env`, puis lance Commander.
-2. `src/cli/program.ts`: enregistre les sous-commandes.
-3. `src/cli/commands/*.ts`: logique applicative des commandes `auth`, `config`, `sync`, `status`.
+- `src/index.ts` : point d'entrée, charge `.env`, puis lance Commander.
+- `src/cli/program.ts` : enregistre toutes les sous-commandes.
+- `src/cli/commands/sync.ts` : commande `sync` (push local → Notion).
+- `src/cli/commands/export.ts` : commande `export` (pull Notion → local uniquement, sans push).
+- `src/cli/commands/open.ts` : commande `open` (ouvre la page Notion d'un fichier dans le navigateur).
+- `src/cli/commands/status.ts` : résumé de l'état de synchronisation.
+- `src/cli/commands/auth.ts` : authentification OAuth Notion.
+- `src/cli/commands/config.ts` : gestion de la configuration (add, list, set, check).
 
 ### Configuration
 
-1. `src/config/ConfigManager.ts`: lecture/ecriture `data/config.json`.
-2. `src/config/types.ts`: interfaces `ProjectConfig`, `AppConfig`, `SyncOptions`, `SyncResult`.
+- `src/config/ConfigManager.ts` : résolution de la configuration locale et globale.
+- `src/config/types.ts` : interfaces `ProjectConfig`, `AppConfig`, `SyncOptions`, `SyncResult`.
 
 ### Synchronisation
 
-1. `src/sync/SyncEngine.ts`: orchestration de la sync d'un projet.
-2. `src/sync/FileScanner.ts`: resolution des fichiers selon `filePatterns` et `exclude`.
-3. `src/sync/FileProcessor.ts`: lecture, hash, conversion, creation/update Notion.
-4. `src/sync/SyncTracker.ts`: suivi de l'etat par cle `{projectName}::{relativePath}`.
+- `src/sync/SyncEngine.ts` : orchestration de la sync d'un projet (boucle principale push/pull/skip/conflict).
+- `src/sync/FileScanner.ts` : résolution des fichiers selon `filePatterns`, `exclude` et `.notiondocignore`.
+- `src/sync/FileProcessor.ts` : lecture, hash SHA256, conversion et opérations Notion.
+- `src/sync/SyncTracker.ts` : suivi de l'état par clé composite `{projectName}::{relativePath}`.
+- `src/sync/RenameDetector.ts` : détection des renommages/déplacements pour préserver l'historique Notion.
+- `src/sync/WatchEngine.ts` : surveillance du système de fichiers (mode `--watch`).
 
 ### Notion
 
-1. `src/notion/NotionClient.ts`: singleton du client `@notionhq/client`.
-2. `src/notion/PageCreator.ts`: create/update de pages, gestion des blocs par batch (100 max/appel).
+- `src/notion/NotionClient.ts` : client `@notionhq/client` avec cache par token, retry/backoff, et `getChildPages`.
+- `src/notion/PageCreator.ts` : create/update de pages, gestion des blocs par batch (100 max/appel).
+- `src/notion/CommentReader.ts` : lecture des commentaires Notion (niveau page et niveau bloc/inline).
+- `src/notion/UserCache.ts` : cache persistant des noms d'utilisateurs Notion (TTL 24h, `~/.config/notiondoc/users-cache.json`).
 
 ### Conversion
 
-1. `src/converters/MarkdownConverter.ts`
-2. `src/converters/TextConverter.ts`
-3. `src/converters/JsonConverter.ts`
+- `src/converters/MarkdownConverter.ts` : Markdown → blocs Notion.
+- `src/converters/TextConverter.ts` : texte brut → blocs Notion.
+- `src/converters/JsonConverter.ts` : JSON → tableaux Notion.
+- `src/converters/CommentConverter.ts` : insertion des commentaires Notion dans les fichiers Markdown locaux.
+- `src/converters/TocGenerator.ts` : génération de table des matières.
+- `src/converters/ColumnConverter.ts`, `CsvConverter.ts`, `ExcelConverter.ts`, `PdfConverter.ts`, `MentionConverter.ts` : formats supplémentaires.
 
 ### Utilitaires
 
-1. `src/utils/hash.ts`: hash SHA256 du contenu.
-2. `src/utils/logger.ts`: logs CLI.
-3. `src/utils/errors.ts`: classes d'erreur.
+- `src/utils/hash.ts` : hash SHA256 du contenu.
+- `src/utils/logger.ts` : logs CLI colorés avec support mode JSON (`--json`) et barre de progression.
+- `src/config/paths.ts` : chemins des fichiers de configuration persistants.
 
-## Flux detaille d'une commande `sync`
+## Flux détaillé d'une commande `sync`
 
-1. Resolution du token: `NOTION_TOKEN` (`.env`) puis fallback OAuth `data/tokens.json`.
-2. Chargement des projets depuis la config.
-3. Pour chaque projet:
-   - charger etat existant
-   - scanner les fichiers
-   - pour chaque fichier:
-     - lire + hasher
-     - comparer au hash du dernier sync
-     - convertir en blocs Notion
-     - creer ou mettre a jour la page
-     - ecrire le nouvel etat
-4. Sauvegarde de l'etat (hors `--dry-run`).
-5. Si `--bidirectional` (ou `syncDirection: "bidirectional"`), application des changements Notion vers les fichiers `.md` locaux.
+1. Résolution du token : `NOTION_TOKEN` (`.env`) puis fallback OAuth `~/.config/notiondoc/tokens.json`.
+2. Chargement des projets depuis la config (locale prioritaire sur globale).
+3. Pour chaque projet :
+   - Charger l'état existant (`SyncTracker.load()`).
+   - Scanner les fichiers locaux (`FileScanner.scan()`).
+   - Détecter les renommages (`RenameDetector.detectRenames()`).
+   - Pour chaque fichier :
+     - Lire + hasher le contenu.
+     - Récupérer les métadonnées de la page Notion existante (date de dernière modification).
+     - **Décision** :
+       - Notion plus récent + pas de modif locale → **PULL** (si bidirectionnel) ou skip.
+       - Local modifié → **PUSH-UPDATE**.
+       - Fichier non tracké → **PUSH-CREATE**.
+       - Aucun changement → **SKIP** (avec fetch des commentaires si `--with-comments`).
+   - Archiver les pages orphelines (fichiers supprimés localement).
+   - Rapatrier les pages Notion sans fichier local (`pullNotionOrphans`, si bidirectionnel).
+4. Sauvegarde de l'état (hors `--dry-run`).
+5. Afficher le rapport de durée, ou écrire `--report`, ou sortir en `--json`.
 
-## Options d'execution importantes
+## Options d'exécution
 
-1. `--dry-run`: simulation sans ecriture Notion ni etat local.
-2. `--force`: force la mise a jour Notion meme si le hash est identique.
-3. `--watch`: surveille les changements locaux et relance la sync automatiquement.
-4. `--bidirectional`: active la synchro descendante Notion -> local.
-5. `--no-archive`: desactive l'archivage des pages Notion orphelines (fichiers supprimes localement).
-6. `--with-comments`: en mode bidirectionnel, rapatrie les commentaires Notion vers les fichiers Markdown locaux.
+- `--dry-run` : simulation sans écriture Notion ni état local.
+- `--force` : force la mise à jour Notion même si le hash est identique.
+- `--watch` : surveille les changements locaux et relance la sync automatiquement.
+- `--bidirectional` : active la synchro descendante Notion → local.
+- `--no-archive` : désactive l'archivage des pages Notion orphelines.
+- `--with-comments` : rapatrie les commentaires Notion (page et inline) dans les fichiers Markdown locaux.
+- `--report [chemin]` : génère un rapport Markdown après la sync (défaut : `sync-report.md`).
+- `--json` : sortie JSON structurée, silences les logs (utile en CI/CD).
 
-## Decisions techniques
+La commande `notiondoc export` est un alias de `sync --bidirectional --pull-only` : elle tire le contenu Notion vers le local sans jamais pousser de fichiers locaux vers Notion.
 
-1. Delta base sur hash de contenu: simple et robuste.
-2. Update de page par remplacement complet du contenu: implementation claire, mais couteuse pour grosses pages.
-3. Batchs de 100 blocs + pause 350 ms: respect des limites Notion et reduction des erreurs de rate-limit.
-4. Stockage local JSON: facile a auditer et versionner (sauf secrets).
+## Décisions techniques
 
-1. Stratégie update = remplacement complet des blocs (pas de diff bloc-a-bloc).
-2. Pas de suppression dans Notion des pages devenues orphelines (fichiers locaux supprimés).
+1. **Delta basé sur hash de contenu** : simple, robuste, indépendant du système de fichiers.
+2. **Update de page par remplacement complet des blocs** : implémentation claire, mais coûteuse pour les grandes pages (pas de diff bloc-à-bloc pour l'instant).
+3. **Batchs de 100 blocs + pause 350 ms** : respect des limites Notion et réduction des erreurs de rate-limit.
+4. **Stockage local JSON** : facile à auditer et versionner (sauf secrets).
+5. **Cache utilisateurs persistant** : réduit les appels `users.retrieve` répétés entre les syncs.
+6. **Détection des renommages par similarité de contenu** : compare le hash du contenu des candidats orphelins et nouveaux fichiers pour éviter de recréer des pages et perdre l'historique Notion.
