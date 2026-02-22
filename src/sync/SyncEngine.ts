@@ -3,10 +3,14 @@ import { ProjectConfig, SyncOptions, SyncResult } from '../config/types';
 import { FileScanner, ScannedFile } from './FileScanner';
 import { SyncTracker } from './SyncTracker';
 import { FileProcessor } from './FileProcessor';
+import { RenameDetector } from './RenameDetector';
+import { CommentReader } from '../notion/CommentReader';
+import { CommentConverter } from '../converters/CommentConverter';
 import { logger, clearConsoleLine } from '../utils/logger';
-import { getPage } from '../notion/NotionClient';
+import { getPage, getChildPages } from '../notion/NotionClient';
 import * as fs from 'fs/promises';
 import { computeHash } from '../utils/hash';
+import { FileSyncState } from './SyncTracker';
 
 function isArchivedError(err: unknown): boolean {
   const e = err as { code?: string; message?: string };
@@ -15,11 +19,143 @@ function isArchivedError(err: unknown): boolean {
   return msg.includes('archived') || msg.includes('archived ancestor');
 }
 
+function isCommentPermissionError(err: unknown): boolean {
+  const e = err as { code?: string; message?: string };
+  return e?.code === 'restricted_resource' ||
+    (e?.message ?? '').toLowerCase().includes('insufficient permissions');
+}
+
 export class SyncEngine {
   private scanner: FileScanner;
   private tracker: SyncTracker;
   private processor: FileProcessor;
+  private renameDetector: RenameDetector;
+  private commentReader: CommentReader;
+  private commentConverter: CommentConverter;
   private options: SyncOptions;
+  // Chemins de fichiers renommés nécessitant une mise à jour du titre Notion
+  private renamedTitlePaths = new Set<string>();
+
+  private async appendNewCommentsIfAny(
+    project: ProjectConfig,
+    file: ScannedFile,
+    existingState: FileSyncState,
+    notionLastEditedTime?: string
+  ): Promise<boolean> {
+    if (this.options.withComments && file.extension !== 'md') {
+      logger.dim(`    [COMMENTS-SKIP] ${file.relativePath}: only .md files support comment sync`);
+      return false;
+    }
+    if (!this.options.withComments) return false;
+
+    const localContent = await fs.readFile(file.absolutePath, 'utf-8').catch(() => '');
+    const existingIds = this.commentConverter.extractExistingCommentIds(localContent);
+    logger.info(`    [COMMENTS] Fetching comments for ${file.relativePath} (page: ${existingState.notionPageId})`);
+    const comments = await this.commentReader.getComments(existingState.notionPageId);
+    logger.dim(`    [COMMENTS] API returned ${comments.length} comment(s) on page`);
+    if (comments.length === 0) {
+      logger.dim(`    [COMMENTS] No comments found on Notion page for ${file.relativePath}`);
+      return false;
+    }
+
+    const newComments = this.commentConverter.filterNewComments(comments, existingIds);
+    if (newComments.length === 0) {
+      logger.dim(`    [COMMENTS] All ${comments.length} comment(s) already in local file`);
+      return false;
+    }
+
+    const updatedContent = this.commentConverter.applyNewComments(localContent, newComments);
+    await fs.writeFile(file.absolutePath, updatedContent, 'utf-8');
+
+    this.tracker.setState(project.name, file.relativePath, {
+      ...existingState,
+      contentHash: computeHash(updatedContent),
+      lastSyncedAt: new Date().toISOString(),
+      notionLastEditedTime: notionLastEditedTime ?? existingState.notionLastEditedTime,
+    });
+
+    logger.info(`    [COMMENTS] ${newComments.length} new comment(s) appended to ${file.relativePath}`);
+    return true;
+  }
+
+  private sanitizeFilename(title: string): string {
+    return (title || 'untitled')
+      .replace(/[/\\?%*:|"<>]/g, '-')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 200) || 'untitled';
+  }
+
+  /**
+   * Tire depuis Notion les pages qui n'ont pas encore de fichier local correspondant.
+   * Activé uniquement en mode bidirectionnel.
+   */
+  private async pullNotionOrphans(project: ProjectConfig, result: SyncResult): Promise<void> {
+    const isBidirectionalAllowed = this.options.bidirectional || project.syncDirection === 'bidirectional';
+    if (!isBidirectionalAllowed) return;
+
+    const childPages = await getChildPages(this.processor['notionAccessToken'], project.notionParentPageId);
+    if (childPages.length === 0) return;
+
+    // Construire l'ensemble de tous les pageIds déjà trackés (fichiers + dossiers)
+    const knownFilePageIds = new Set(this.tracker.getProjectStates(project.name).map(s => s.notionPageId));
+    const knownFolderPageIds = this.tracker.getFolderPageIds(project.name);
+    const knownPageIds = new Set([...knownFilePageIds, ...knownFolderPageIds]);
+
+    const orphanPages = childPages.filter(p => !knownPageIds.has(p.id));
+    if (orphanPages.length === 0) {
+      logger.dim(`  [PULL-NEW] Aucune nouvelle page Notion à rapatrier`);
+      return;
+    }
+
+    logger.info(`  [PULL-NEW] ${orphanPages.length} nouvelle(s) page(s) Notion sans fichier local`);
+
+    for (const page of orphanPages) {
+      const safeTitle = this.sanitizeFilename(page.title);
+      let relativePath = `${safeTitle}.md`;
+      let absolutePath = path.join(project.sourcePath, relativePath);
+
+      // Éviter d'écraser un fichier existant non tracké
+      try {
+        await fs.access(absolutePath);
+        relativePath = `${safeTitle}-${page.id.slice(0, 8)}.md`;
+        absolutePath = path.join(project.sourcePath, relativePath);
+      } catch { /* fichier absent, on peut créer */ }
+
+      if (this.options.dryRun) {
+        logger.success(`    [dry-run] [PULL-NEW] ${relativePath} (depuis Notion : "${page.title}")`);
+        result.created++;
+        continue;
+      }
+
+      try {
+        const mdContent = await this.processor.convertNotionToMarkdown(page.id);
+        await fs.mkdir(path.dirname(absolutePath), { recursive: true });
+        await fs.writeFile(absolutePath, mdContent, 'utf-8');
+
+        let notionTime = new Date().toISOString();
+        try {
+          const pageInfo = await getPage(this.processor['notionAccessToken'], page.id);
+          if ('last_edited_time' in pageInfo) notionTime = pageInfo.last_edited_time;
+        } catch { /* ignore */ }
+
+        this.tracker.setState(project.name, relativePath, {
+          notionPageId: page.id,
+          contentHash: computeHash(mdContent),
+          lastSyncedAt: new Date().toISOString(),
+          notionLastEditedTime: notionTime,
+          relativePath,
+          projectName: project.name,
+        });
+
+        logger.success(`    [PULL-NEW] ${relativePath} (depuis Notion : "${page.title}")`);
+        result.created++;
+      } catch (err: any) {
+        logger.error(`    x Impossible de rapatrier "${page.title}" : ${err.message}`);
+        result.errors++;
+      }
+    }
+  }
 
   /**
    * @param accessToken - The Notion access token.
@@ -29,6 +165,9 @@ export class SyncEngine {
     this.scanner = new FileScanner();
     this.tracker = new SyncTracker();
     this.processor = new FileProcessor(accessToken);
+    this.renameDetector = new RenameDetector();
+    this.commentReader = new CommentReader(accessToken);
+    this.commentConverter = new CommentConverter();
     this.options = options;
   }
 
@@ -84,16 +223,82 @@ export class SyncEngine {
    */
   async syncProject(project: ProjectConfig): Promise<SyncResult> {
     const startTime = Date.now();
-    const result: SyncResult = { created: 0, updated: 0, skipped: 0, errors: 0 };
+    const result: SyncResult = { created: 0, updated: 0, skipped: 0, archived: 0, errors: 0 };
 
     await this.tracker.load();
+    await this.processor.loadTemplates(project);
 
     const files = await this.scanner.scan(project);
     logger.dim(`  Found ${files.length} file(s) to process`);
 
-    for (const file of files) {
-      await this.syncFile(project, file, result);
+    if (files.some(f => f.extension === 'md')) {
+      await this.processor.loadUsers();
     }
+
+    const scannedPaths = new Set(files.map(f => f.relativePath));
+
+    // Détection des renommages/déplacements avant la boucle principale
+    this.renamedTitlePaths.clear();
+    const trackedStatesBeforeSync = this.tracker.getProjectStates(project.name);
+    const orphanCandidates = trackedStatesBeforeSync.filter(s => !scannedPaths.has(s.relativePath));
+    const newFileCandidates = files.filter(f => !this.tracker.getState(project.name, f.relativePath));
+
+    if (orphanCandidates.length > 0 && newFileCandidates.length > 0) {
+      const renames = await this.renameDetector.detectRenames(orphanCandidates, newFileCandidates, project.sourcePath);
+      for (const rename of renames) {
+        const oldState = this.tracker.getState(project.name, rename.orphanPath);
+        if (!oldState) continue;
+        // Transférer l'état vers le nouveau chemin
+        this.tracker.setState(project.name, rename.newPath, {
+          ...oldState,
+          relativePath: rename.newPath,
+        });
+        this.tracker.removeState(project.name, rename.orphanPath);
+        // Si le nom a changé, forcer une mise à jour du titre Notion
+        if (rename.titleChanged) {
+          this.renamedTitlePaths.add(rename.newPath);
+        }
+        const confidence = `${(rename.confidence * 100).toFixed(0)}%`;
+        logger.info(`  [RENAME] ${rename.orphanPath} → ${rename.newPath} (${confidence})`);
+      }
+    }
+
+    for (let i = 0; i < files.length; i++) {
+      await this.syncFile(project, files[i], result, i + 1, files.length);
+    }
+
+    // Gestion des orphelins (fichiers supprimés localement)
+    const trackedStates = this.tracker.getProjectStates(project.name);
+    const orphans = trackedStates.filter(state => !scannedPaths.has(state.relativePath));
+
+    const shouldArchive = project.autoArchiveOrphans !== false && !this.options.noArchive && !this.options.pullOnly;
+
+    if (orphans.length > 0) {
+      if (!shouldArchive) {
+        logger.dim(`  Found ${orphans.length} orphaned file(s) — archiving disabled (autoArchiveOrphans: false)`);
+      } else {
+        logger.info(`  Found ${orphans.length} orphaned file(s) to archive`);
+        for (const orphan of orphans) {
+          if (this.options.dryRun) {
+            logger.success(`    [dry-run] [ARCHIVE] ${orphan.relativePath} (Would archive page ${orphan.notionPageId})`);
+            result.archived++;
+          } else {
+            try {
+              await this.processor.archivePage(orphan.notionPageId);
+              this.tracker.removeState(project.name, orphan.relativePath);
+              logger.success(`    [ARCHIVE] ${orphan.relativePath}`);
+              result.archived++;
+            } catch (err: any) {
+              logger.error(`    x ${orphan.relativePath}: Failed to archive. ${err.message}`);
+              result.errors++;
+            }
+          }
+        }
+      }
+    }
+
+    // Rapatrier les pages Notion sans fichier local (mode bidirectionnel)
+    await this.pullNotionOrphans(project, result);
 
     if (process.stdout.isTTY) {
       clearConsoleLine();
@@ -110,12 +315,19 @@ export class SyncEngine {
   }
 
   /**
-   * Synchronise un seul fichier. 
+   * Synchronise un seul fichier.
    * Utilisé à la fois par syncProject et potentiellement par un Watcher.
    */
-  async syncFile(project: ProjectConfig, file: ScannedFile, result: SyncResult): Promise<void> {
-    if (process.stdout.isTTY && !this.options.dryRun) {
-      process.stdout.write(`\r    ⏳ Processing ${file.relativePath}...`);
+  async syncFile(project: ProjectConfig, file: ScannedFile, result: SyncResult, current?: number, total?: number): Promise<void> {
+    if (process.stdout.isTTY && !this.options.dryRun && current !== undefined && total !== undefined) {
+      const BAR_WIDTH = 20;
+      const pct = total > 0 ? current / total : 0;
+      const filled = Math.floor(pct * BAR_WIDTH);
+      const arrow = filled < BAR_WIDTH ? '>' : '';
+      const empty = BAR_WIDTH - filled - (arrow ? 1 : 0);
+      const bar = `[${'='.repeat(filled)}${arrow}${' '.repeat(empty)}]`;
+      const name = file.relativePath.length > 40 ? '...' + file.relativePath.slice(-37) : file.relativePath;
+      process.stdout.write(`\r  ${bar} ${current}/${total} ${name}`);
     }
 
     try {
@@ -149,8 +361,10 @@ export class SyncEngine {
 
       // --- Détection des états ---
       const needsCreate = !existingState || notionPageMissing;
+      const titleUpdateForRename = this.renamedTitlePaths.has(file.relativePath);
       const needsUpdate =
-        existingState != null && !notionPageMissing && (existingState.contentHash !== hash || this.options.force);
+        existingState != null && !notionPageMissing &&
+        (existingState.contentHash !== hash || this.options.force || titleUpdateForRename);
 
       const isLocalModified = needsCreate || (existingState && existingState.contentHash !== hash);
       const notionSavedTime = existingState?.notionLastEditedTime || existingState?.lastSyncedAt;
@@ -188,6 +402,22 @@ export class SyncEngine {
         const isBidirectionalAllowed = this.options.bidirectional || project.syncDirection === 'bidirectional';
 
         if (!isBidirectionalAllowed) {
+          // Sans bidirectionnel, on ne tire pas le contenu mais on récupère quand même les commentaires
+          if (!dryRun && this.options.withComments) {
+            try {
+              const appended = await this.appendNewCommentsIfAny(project, file, existingState, notionLastEditedTime);
+              if (appended) {
+                result.updated++;
+                return;
+              }
+            } catch (err: any) {
+              if (isCommentPermissionError(err)) {
+                logger.warn(`    ! Comments sync disabled for ${file.relativePath}: token lacks permission for Notion comments endpoint.`);
+              } else {
+                logger.warn(`    ! Could not sync comments for ${file.relativePath}: ${err.message}`);
+              }
+            }
+          }
           logger.dim(`    [SKIP] ${file.relativePath} (Notion newer, but bidirectional sync is disabled)`);
           result.skipped++;
           return;
@@ -196,7 +426,38 @@ export class SyncEngine {
         logger.dim(`    ${actionPrefix}PULL: Notion has newer version for ${file.relativePath}`);
         if (!dryRun) {
           try {
-            const mdContent = await this.processor.convertNotionToMarkdown(existingState.notionPageId);
+            let mdContent = await this.processor.convertNotionToMarkdown(existingState.notionPageId);
+
+            // Sync des commentaires Notion → local si activée
+            if (this.options.withComments && file.extension === 'md') {
+              try {
+                logger.dim(`    [COMMENTS] Fetching comments for ${file.relativePath} (page: ${existingState.notionPageId})`);
+                const comments = await this.commentReader.getComments(existingState.notionPageId);
+                if (comments.length > 0) {
+                  const existingContent = await fs.readFile(file.absolutePath, 'utf-8').catch(() => '');
+                  const existingIds = this.commentConverter.extractExistingCommentIds(existingContent);
+                  const newComments = this.commentConverter.filterNewComments(comments, existingIds);
+                  if (newComments.length > 0) {
+                    mdContent = this.commentConverter.applyNewComments(mdContent, newComments);
+                    logger.dim(`    [COMMENTS] ${newComments.length} new comment(s) applied to ${file.relativePath}`);
+                  } else {
+                    logger.dim(`    [COMMENTS] All ${comments.length} comment(s) already in local file`);
+                  }
+                } else {
+                  logger.dim(`    [COMMENTS] No comments found on Notion page for ${file.relativePath}`);
+                }
+              } catch (err: any) {
+                if (isCommentPermissionError(err)) {
+                  logger.warn(
+                    `    ! Comments sync disabled for ${file.relativePath}: ` +
+                    `token lacks permission for Notion comments endpoint.`
+                  );
+                } else {
+                  logger.warn(`    ! Could not fetch comments for ${file.relativePath}: ${err.message}`);
+                }
+              }
+            }
+
             const savePath = file.absolutePath;
             await fs.writeFile(savePath, mdContent, 'utf-8');
 
@@ -227,9 +488,16 @@ export class SyncEngine {
         // Comportement actuel: On écrase (Update Notion)
       }
 
+      // Mode export (pull-only) : skip toutes les opérations de push
+      if (this.options.pullOnly) {
+        logger.dim(`    [SKIP-PUSH] ${file.relativePath} (export mode: local push disabled)`);
+        result.skipped++;
+        return;
+      }
+
       // Dry-run : afficher l'action prévue (CREATE / UPDATE / SKIP)
       if (dryRun) {
-        const blocks = await this.processor.toNotionBlocks(file, content);
+        const blocks = await this.processor.toNotionBlocks(file, content, project);
         const action = needsCreate ? 'PUSH-CREATE' : needsUpdate ? 'PUSH-UPDATE' : 'SKIP';
         logger.dim(`    ${actionPrefix}[${action}] ${file.relativePath} (${blocks.length} blocs)`);
         if (needsCreate) result.created++;
@@ -240,12 +508,30 @@ export class SyncEngine {
 
       // Skip les fichiers inchangés
       if (!needsCreate && !needsUpdate && !isNotionModified) {
+        if (!dryRun && existingState) {
+          try {
+            const appended = await this.appendNewCommentsIfAny(project, file, existingState, notionLastEditedTime);
+            if (appended) {
+              result.updated++;
+              return;
+            }
+          } catch (err: any) {
+            if (isCommentPermissionError(err)) {
+              logger.warn(
+                `    ! Comments sync disabled for ${file.relativePath}: ` +
+                `token lacks permission for Notion comments endpoint.`
+              );
+            } else {
+              logger.warn(`    ! Could not sync comments for ${file.relativePath}: ${err.message}`);
+            }
+          }
+        }
         logger.dim(`    [SKIP] ${file.relativePath}`);
         result.skipped++;
         return;
       }
 
-      const blocks = await this.processor.toNotionBlocks(file, content);
+      const blocks = await this.processor.toNotionBlocks(file, content, project);
       const title = file.filename;
 
       // Résoudre la page parente une seule fois (utile aussi pour le fallback recreate)
@@ -308,6 +594,22 @@ export class SyncEngine {
         });
         logger.info(`    [PUSH] ${file.relativePath} (updates)`);
         result.updated++;
+
+        // Récupérer les commentaires Notion après le push si activé
+        if (this.options.withComments) {
+          try {
+            const updatedState = this.tracker.getState(project.name, file.relativePath);
+            if (updatedState) {
+              await this.appendNewCommentsIfAny(project, file, updatedState, updatedNotionTime);
+            }
+          } catch (err: any) {
+            if (isCommentPermissionError(err)) {
+              logger.warn(`    ! Comments sync disabled for ${file.relativePath}: insufficient permissions`);
+            } else {
+              logger.warn(`    ! Could not sync comments for ${file.relativePath}: ${err.message}`);
+            }
+          }
+        }
       }
 
     } catch (err) {

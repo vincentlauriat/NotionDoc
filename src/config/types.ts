@@ -5,6 +5,11 @@ export interface ProjectConfig {
   filePatterns: string[];   // ex: ['**/*.md', '**/*.txt', '**/*.json']
   exclude?: string[];       // ex: ['node_modules/**', 'dist/**']
   syncDirection?: 'push' | 'bidirectional'; // Défaut : 'push'
+  autoArchiveOrphans?: boolean; // Archiver les pages Notion dont le fichier local a été supprimé (défaut : true)
+  enableToc?: boolean;          // Insérer une table des matières en haut des pages (défaut : false)
+  tocMinHeadings?: number;      // Nombre minimum de headings requis pour générer la TOC (défaut : 3)
+  templateFile?: string;        // Chemin vers le fichier JSON de templates (relatif à sourcePath)
+  defaultTemplate?: string;     // Nom du template appliqué par défaut à toutes les pages
 }
 
 export interface AppConfig {
@@ -18,18 +23,27 @@ export interface LocalProjectConfig {
   filePatterns: string[];
   exclude?: string[];
   syncDirection?: 'push' | 'bidirectional';
+  autoArchiveOrphans?: boolean;
+  enableToc?: boolean;
+  tocMinHeadings?: number;
+  templateFile?: string;
+  defaultTemplate?: string;
 }
 
 export interface SyncOptions {
   dryRun: boolean;
   force: boolean;
   bidirectional?: boolean;
+  noArchive?: boolean;      // Désactive l'archivage des orphelins (override autoArchiveOrphans)
+  withComments?: boolean;   // Rapatrie les commentaires Notion dans les fichiers locaux (mode bidirectionnel)
+  pullOnly?: boolean;       // Mode export : tire Notion → local uniquement, sans pousser de fichiers locaux
 }
 
 export interface SyncResult {
   created: number;
   updated: number;
   skipped: number;
+  archived: number;
   errors: number;
   durationMs?: number;
 }

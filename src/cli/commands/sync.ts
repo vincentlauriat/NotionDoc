@@ -1,10 +1,12 @@
 import { Command } from 'commander';
+import * as fs from 'fs/promises';
+import * as path from 'path';
 import { SyncEngine } from '../../sync/SyncEngine';
 import { WatchEngine } from '../../sync/WatchEngine';
 import { ConfigManager } from '../../config/ConfigManager';
-import { ProjectConfig } from '../../config/types';
+import { ProjectConfig, SyncResult } from '../../config/types';
 import { TokenStore } from '../../auth/TokenStore';
-import { logger } from '../../utils/logger';
+import { logger, setJsonMode } from '../../utils/logger';
 
 export function registerSyncCommand(program: Command): void {
   program
@@ -14,7 +16,13 @@ export function registerSyncCommand(program: Command): void {
     .option('-f, --force', 'Force re-sync even for unchanged files')
     .option('-b, --bidirectional', 'Enable syncing Notion changes downstream to local files')
     .option('-w, --watch', 'Watch for local changes and sync automatically')
-    .action(async (projectName: string | undefined, options: { dryRun?: boolean; force?: boolean; bidirectional?: boolean; watch?: boolean }) => {
+    .option('--no-archive', 'Disable archiving of Notion pages whose local files have been deleted')
+    .option('--with-comments', 'Fetch Notion comments and append them to local Markdown files')
+    .option('--report [path]', 'Write a Markdown sync report to the given path (default: sync-report.md)')
+    .option('--json', 'Output results as JSON (silences all logs, useful for CI/CD)')
+    .action(async (projectName: string | undefined, options: { dryRun?: boolean; force?: boolean; bidirectional?: boolean; watch?: boolean; archive?: boolean; withComments?: boolean; report?: string | boolean; json?: boolean }) => {
+      if (options.json) setJsonMode(true);
+
       let accessToken = process.env.NOTION_TOKEN;
       let tokenSource = '.env (NOTION_TOKEN)';
 
@@ -70,49 +78,103 @@ export function registerSyncCommand(program: Command): void {
         dryRun: options.dryRun ?? false,
         force: options.force ?? false,
         bidirectional: options.bidirectional ?? false,
+        noArchive: options.archive === false,
+        withComments: options.withComments ?? false,
       });
 
       let totalCreated = 0;
       let totalUpdated = 0;
       let totalSkipped = 0;
+      let totalArchived = 0;
       let totalErrors = 0;
       let totalDurationMs = 0;
+      const projectResults: { name: string; result: SyncResult }[] = [];
 
       for (const project of projectsToSync) {
+        const bidirectionalEnabled =
+          (options.bidirectional ?? false) || project.syncDirection === 'bidirectional';
+        const archivingEnabled =
+          (options.archive !== false) && project.autoArchiveOrphans !== false;
+        const commentsEnabled = options.withComments ?? false;
+
         logger.section(`Syncing project: ${project.name}`);
+        logger.dim(
+          `  Effective options: dryRun=${options.dryRun ?? false}, force=${options.force ?? false}, ` +
+          `watch=${options.watch ?? false}, bidirectional=${bidirectionalEnabled}, ` +
+          `archiveOrphans=${archivingEnabled}, withComments=${commentsEnabled}`
+        );
         const result = await engine.syncProject(project);
+        projectResults.push({ name: project.name, result });
         totalCreated += result.created;
         totalUpdated += result.updated;
         totalSkipped += result.skipped;
+        totalArchived += result.archived;
         totalErrors += result.errors;
         totalDurationMs += result.durationMs || 0;
 
         console.log('');
-        logger.dim(`  Created : ${result.created}`);
-        logger.dim(`  Updated : ${result.updated}`);
-        logger.dim(`  Skipped : ${result.skipped}`);
+        logger.dim(`  Created  : ${result.created}`);
+        logger.dim(`  Updated  : ${result.updated}`);
+        logger.dim(`  Skipped  : ${result.skipped}`);
+        if (result.archived > 0) {
+          logger.warn(`  Archived : ${result.archived}`);
+        } else {
+          logger.dim(`  Archived : ${result.archived}`);
+        }
         if (result.durationMs) {
-          logger.dim(`  Time    : ${(result.durationMs / 1000).toFixed(2)}s`);
+          logger.dim(`  Time     : ${(result.durationMs / 1000).toFixed(2)}s`);
         }
         if (result.errors > 0) {
-          logger.error(`  Errors  : ${result.errors}`);
+          logger.error(`  Errors   : ${result.errors}`);
         } else {
-          logger.dim(`  Errors  : ${result.errors}`);
+          logger.dim(`  Errors   : ${result.errors}`);
         }
       }
 
       if (projectsToSync.length > 1) {
         logger.section('Total Summary');
-        logger.info(`  Created : ${totalCreated}`);
-        logger.info(`  Updated : ${totalUpdated}`);
-        logger.dim(`  Skipped : ${totalSkipped}`);
-        logger.info(`  Time    : ${(totalDurationMs / 1000).toFixed(2)}s`);
+        logger.info(`  Created  : ${totalCreated}`);
+        logger.info(`  Updated  : ${totalUpdated}`);
+        logger.dim(`  Skipped  : ${totalSkipped}`);
+        if (totalArchived > 0) {
+          logger.warn(`  Archived : ${totalArchived}`);
+        }
+        logger.info(`  Time     : ${(totalDurationMs / 1000).toFixed(2)}s`);
         if (totalErrors > 0) {
-          logger.error(`  Errors  : ${totalErrors}`);
+          logger.error(`  Errors   : ${totalErrors}`);
         }
       } else if (totalDurationMs > 0) {
         console.log('');
         logger.info(`Done in ${(totalDurationMs / 1000).toFixed(2)}s`);
+      }
+
+      if (options.json) {
+        const output = {
+          timestamp: new Date().toISOString(),
+          mode: options.dryRun ? 'dry-run' : options.bidirectional ? 'bidirectional' : 'push',
+          projects: projectResults.map(({ name, result }) => ({ name, ...result })),
+          total: {
+            created: totalCreated,
+            updated: totalUpdated,
+            skipped: totalSkipped,
+            archived: totalArchived,
+            errors: totalErrors,
+            durationMs: totalDurationMs,
+          },
+        };
+        process.stdout.write(JSON.stringify(output, null, 2) + '\n');
+      }
+
+      if (options.report !== undefined && options.report !== false) {
+        const reportPath = typeof options.report === 'string'
+          ? path.resolve(options.report)
+          : path.resolve('sync-report.md');
+        await writeSyncReport(reportPath, projectResults, {
+          dryRun: options.dryRun ?? false,
+          bidirectional: options.bidirectional ?? false,
+          totalCreated, totalUpdated, totalSkipped, totalArchived, totalErrors, totalDurationMs,
+        });
+        logger.info(`Report written to ${reportPath}`);
       }
 
       if (options.watch) {
@@ -142,4 +204,57 @@ export function registerSyncCommand(program: Command): void {
         process.exit(1);
       }
     });
+}
+
+async function writeSyncReport(
+  reportPath: string,
+  projectResults: { name: string; result: SyncResult }[],
+  totals: {
+    dryRun: boolean;
+    bidirectional: boolean;
+    totalCreated: number;
+    totalUpdated: number;
+    totalSkipped: number;
+    totalArchived: number;
+    totalErrors: number;
+    totalDurationMs: number;
+  }
+): Promise<void> {
+  const now = new Date().toISOString();
+  const mode = totals.dryRun ? 'dry-run' : totals.bidirectional ? 'bidirectional' : 'push';
+
+  const rows = projectResults.map(({ name, result }) => {
+    const dur = result.durationMs ? `${(result.durationMs / 1000).toFixed(2)}s` : '-';
+    return `| ${name} | ${result.created} | ${result.updated} | ${result.skipped} | ${result.archived} | ${result.errors} | ${dur} |`;
+  });
+
+  const totalDur = totals.totalDurationMs > 0 ? `${(totals.totalDurationMs / 1000).toFixed(2)}s` : '-';
+
+  const lines = [
+    `# NotionDoc Sync Report`,
+    ``,
+    `**Date**: ${now}`,
+    `**Mode**: ${mode}`,
+    ``,
+    `## Projects`,
+    ``,
+    `| Project | Created | Updated | Skipped | Archived | Errors | Duration |`,
+    `|---------|---------|---------|---------|----------|--------|----------|`,
+    ...rows,
+    ``,
+    `## Summary`,
+    ``,
+    `| Metric | Value |`,
+    `|--------|-------|`,
+    `| Created | ${totals.totalCreated} |`,
+    `| Updated | ${totals.totalUpdated} |`,
+    `| Skipped | ${totals.totalSkipped} |`,
+    `| Archived | ${totals.totalArchived} |`,
+    `| Errors | ${totals.totalErrors} |`,
+    `| Duration | ${totalDur} |`,
+    ``,
+  ];
+
+  await fs.mkdir(path.dirname(reportPath), { recursive: true });
+  await fs.writeFile(reportPath, lines.join('\n'), 'utf-8');
 }

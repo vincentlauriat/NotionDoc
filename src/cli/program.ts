@@ -1,6 +1,8 @@
 import { Command } from 'commander';
 import { registerAuthCommand } from './commands/auth';
 import { registerSyncCommand } from './commands/sync';
+import { registerExportCommand } from './commands/export';
+import { registerOpenCommand } from './commands/open';
 import { registerStatusCommand } from './commands/status';
 import { registerConfigCommand } from './commands/config';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -15,6 +17,8 @@ program
 
 registerAuthCommand(program);
 registerSyncCommand(program);
+registerExportCommand(program);
+registerOpenCommand(program);
 registerStatusCommand(program);
 registerConfigCommand(program);
 

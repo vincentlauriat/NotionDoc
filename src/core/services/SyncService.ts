@@ -63,9 +63,10 @@ export class SyncService {
         created: acc.created + current.created,
         updated: acc.updated + current.updated,
         skipped: acc.skipped + current.skipped,
+        archived: acc.archived + current.archived,
         errors: acc.errors + current.errors,
       }),
-      { created: 0, updated: 0, skipped: 0, errors: 0 }
+      { created: 0, updated: 0, skipped: 0, archived: 0, errors: 0 }
     );
   }
 }

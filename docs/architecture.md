@@ -2,7 +2,7 @@
 
 ## Vue d'ensemble
 
-NotionDoc suit un pipeline simple:
+NotionDoc suit un pipeline simple, avec un mode push par defaut et une option bidirectionnelle:
 
 1. CLI (`src/cli`) parse la commande.
 2. Configuration projet chargee depuis `data/config.json`.
@@ -10,6 +10,7 @@ NotionDoc suit un pipeline simple:
 4. Conversion contenu fichier -> blocs Notion.
 5. Creation/mise a jour des pages Notion.
 6. Persistance de l'etat de sync dans `data/sync-state.json`.
+7. (Optionnel) Synchronisation descendante Notion -> local en mode bidirectionnel.
 
 ## Composants
 
@@ -62,6 +63,16 @@ NotionDoc suit un pipeline simple:
      - creer ou mettre a jour la page
      - ecrire le nouvel etat
 4. Sauvegarde de l'etat (hors `--dry-run`).
+5. Si `--bidirectional` (ou `syncDirection: "bidirectional"`), application des changements Notion vers les fichiers `.md` locaux.
+
+## Options d'execution importantes
+
+1. `--dry-run`: simulation sans ecriture Notion ni etat local.
+2. `--force`: force la mise a jour Notion meme si le hash est identique.
+3. `--watch`: surveille les changements locaux et relance la sync automatiquement.
+4. `--bidirectional`: active la synchro descendante Notion -> local.
+5. `--no-archive`: desactive l'archivage des pages Notion orphelines (fichiers supprimes localement).
+6. `--with-comments`: en mode bidirectionnel, rapatrie les commentaires Notion vers les fichiers Markdown locaux.
 
 ## Decisions techniques
 

@@ -7,6 +7,7 @@ Fix:
 1. Set `NOTION_TOKEN` in `.env`, or
 2. Run `notiondoc auth login`, then
 3. Check with `notiondoc auth status`.
+4. Verify OAuth token presence in `~/.config/notiondoc/tokens.json`.
 
 ## 2) `Project "<name>" not found`
 
@@ -14,6 +15,7 @@ Fix:
 
 1. Run `notiondoc config list`.
 2. Add/update project with `notiondoc config add`.
+3. If using local setup, verify `.notiondoc.json` in current directory.
 
 ## 3) OAuth timeout
 
@@ -34,6 +36,14 @@ Fix:
 
 Fix:
 
-1. Validate `filePatterns` and `exclude` in `data/config.json`.
+1. Validate `filePatterns` and `exclude` in `.notiondoc.json` (local) or `~/.config/notiondoc/config.json` (global).
 2. Run `notiondoc sync --dry-run` to inspect matched files.
 3. Ensure the parent Notion page is shared with the integration.
+
+## 6) Bidirectional mode does not apply Notion edits back to local files
+
+Fix:
+
+1. Run sync with `--bidirectional`.
+2. Or set `syncDirection: "bidirectional"` in project config.
+3. Re-run `notiondoc sync --dry-run` and then `notiondoc sync`.

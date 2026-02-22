@@ -10,6 +10,7 @@ Resolution:
 1. Definir `NOTION_TOKEN` dans `.env`, ou
 2. Lancer `notiondoc auth login` (OAuth), puis
 3. Verifier avec `notiondoc auth status`.
+4. Verifier la presence du token OAuth dans `~/.config/notiondoc/tokens.json`.
 
 ## 2) `Project "<name>" not found`
 
@@ -19,6 +20,7 @@ Cause:
 Resolution:
 1. Lister les projets: `notiondoc config list`
 2. Ajouter ou corriger: `notiondoc config add`
+3. Si vous utilisez un setup local, verifier le fichier `.notiondoc.json` dans le dossier courant.
 
 ## 3) OAuth timeout (5 minutes)
 
@@ -50,7 +52,8 @@ Cause:
 Resolution:
 1. Verifier `filePatterns` et `exclude` dans `data/config.json`.
 2. Tester avec `notiondoc sync --dry-run`.
-5. Partager la page parent avec l'integration Notion.
+3. Partager la page parent avec l'integration Notion.
+4. Si vous utilisez la config locale, verifier `.notiondoc.json`; sinon verifier `~/.config/notiondoc/config.json`.
 
 ## 6) `Can't edit page on block with an archived ancestor`
 
@@ -59,4 +62,15 @@ Cause:
 
 Resolution:
 1. NotionDoc gère désormais cela automatiquement en détectant l'archivage et en recréant l'arborescence.
-2. Si le problème persiste, vous pouvez forcer le rafraîchissement en supprimant manuellement `data/sync-state.json`.
+2. Si le problème persiste, vous pouvez forcer le rafraîchissement en supprimant manuellement `~/.config/notiondoc/sync-state.json`.
+
+## 7) Le mode bidirectionnel n'applique pas les changements Notion vers le local
+
+Cause:
+1. Le mode bidirectionnel n'est pas active.
+2. Le projet est configure en mode `push`.
+
+Resolution:
+1. Lancer `notiondoc sync --bidirectional`.
+2. Ou definir `syncDirection: "bidirectional"` dans la configuration du projet.
+3. Verifier les droits de la page Notion parent et relancer un `notiondoc sync --dry-run`.

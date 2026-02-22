@@ -1,0 +1,39 @@
+# .gitlab-ci.yml — NotionDoc Sync Pipeline
+#
+# Synchronise automatiquement les fichiers locaux vers Notion à chaque push
+# sur la branche principale, et permet un déclenchement manuel depuis l'interface GitLab.
+#
+# Variables CI/CD requises (Settings > CI/CD > Variables) :
+#   NOTION_TOKEN   — Token d'intégration Notion          (masqué, non protégé)
+#   IMGBB_API_KEY  — Clé API ImgBB pour l'upload d'images (masqué, optionnel)
+
+default:
+  image: node:20-alpine
+
+stages:
+  - sync
+
+# Cache partagé entre pipelines pour accélérer les installs
+cache:
+  key: ${CI_COMMIT_REF_SLUG}-node
+  paths:
+    - node_modules/
+  policy: pull-push
+
+# Déclencher uniquement sur la branche principale ou manuellement
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+sync-to-notion:
+  stage: sync
+  script:
+    - npm ci
+    - npm run build
+    - node dist/index.js sync
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: on_success
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: manual

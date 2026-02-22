@@ -196,6 +196,102 @@ export function registerConfigCommand(program: Command): void {
     });
 
   config
+    .command('set <project> <key> <value>')
+    .description('Update a specific setting of a project config (use "local" for .notiondoc.json)')
+    .action(async (project: string, key: string, value: string) => {
+      const VALID_KEYS = [
+        'notionParentPageId',
+        'sourcePath',
+        'filePatterns',
+        'exclude',
+        'syncDirection',
+        'autoArchiveOrphans',
+        'enableToc',
+        'tocMinHeadings',
+        'templateFile',
+        'defaultTemplate',
+      ];
+
+      if (!VALID_KEYS.includes(key)) {
+        logger.error(`Unknown key "${key}". Valid keys: ${VALID_KEYS.join(', ')}`);
+        process.exit(1);
+      }
+
+      // Convertir la valeur selon le type de la clé
+      let parsed: unknown;
+
+      if (key === 'filePatterns' || key === 'exclude') {
+        parsed = value.split(',').map(s => s.trim()).filter(Boolean);
+      } else if (key === 'autoArchiveOrphans' || key === 'enableToc') {
+        if (value !== 'true' && value !== 'false') {
+          logger.error(`"${key}" must be "true" or "false".`);
+          process.exit(1);
+        }
+        parsed = value === 'true';
+      } else if (key === 'tocMinHeadings') {
+        const n = parseInt(value, 10);
+        if (isNaN(n) || n <= 0) {
+          logger.error(`"${key}" must be a positive integer.`);
+          process.exit(1);
+        }
+        parsed = n;
+      } else if (key === 'syncDirection') {
+        if (value !== 'push' && value !== 'bidirectional') {
+          logger.error(`"${key}" must be "push" or "bidirectional".`);
+          process.exit(1);
+        }
+        parsed = value;
+      } else if (key === 'notionParentPageId') {
+        const extracted = extractNotionId(value);
+        if (!extracted || !isValidNotionId(extracted)) {
+          logger.error('Invalid Notion page URL or ID.');
+          process.exit(1);
+        }
+        if (value !== extracted) {
+          logger.dim(`  Extracted ID: ${extracted}`);
+        }
+        parsed = extracted;
+      } else {
+        parsed = value;
+      }
+
+      const manager = new ConfigManager();
+
+      if (project === 'local') {
+        if (key === 'sourcePath') {
+          logger.error('"sourcePath" cannot be set in local config (.notiondoc.json).');
+          process.exit(1);
+        }
+        const cwd = process.cwd();
+        const localConfigPath = path.join(cwd, LOCAL_CONFIG_FILENAME);
+        let localConfig: Record<string, unknown>;
+        try {
+          const raw = await fs.readFile(localConfigPath, 'utf-8');
+          localConfig = JSON.parse(raw);
+        } catch {
+          logger.error(`No ${LOCAL_CONFIG_FILENAME} found in current directory.`);
+          logger.dim(`Run \`notiondoc config init\` to create one.`);
+          process.exit(1);
+        }
+        localConfig[key] = parsed;
+        await fs.writeFile(localConfigPath, JSON.stringify(localConfig, null, 2), 'utf-8');
+        logger.success(`Updated "${key}" in ${LOCAL_CONFIG_FILENAME}`);
+        logger.dim(`  ${key}: ${JSON.stringify(parsed)}`);
+      } else {
+        const cfg = await manager.load();
+        const exists = cfg.projects.some(p => p.name === project);
+        if (!exists) {
+          logger.error(`Project "${project}" not found.`);
+          logger.dim(`Run \`notiondoc config list\` to see available projects.`);
+          process.exit(1);
+        }
+        await manager.updateProject(project, { [key]: parsed } as any);
+        logger.success(`Updated "${key}" for project "${project}"`);
+        logger.dim(`  ${key}: ${JSON.stringify(parsed)}`);
+      }
+    });
+
+  config
     .command('check')
     .description('Validate configuration (token and project pages)')
     .action(async () => {

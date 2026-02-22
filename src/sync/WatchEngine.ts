@@ -100,7 +100,7 @@ export class WatchEngine {
                 filename
             };
 
-            const result: SyncResult = { created: 0, updated: 0, skipped: 0, errors: 0 };
+            const result: SyncResult = { created: 0, updated: 0, skipped: 0, archived: 0, errors: 0 };
 
             logger.info(`\n⚡ Change detected: ${relativePath}`);
             await this.syncEngine.syncFile(project, scannedFile, result);

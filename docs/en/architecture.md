@@ -8,6 +8,7 @@
 4. Content is converted to Notion blocks.
 5. Pages are created/updated in Notion.
 6. Sync state is persisted to `data/sync-state.json`.
+7. (Optional) In bidirectional mode, Notion updates are synced back to local `.md` files.
 
 ## Main components
 
@@ -25,6 +26,10 @@
 3. Same hash -> skip.
 4. `--force` -> update even if unchanged.
 5. `--dry-run` -> simulate without writing to Notion/state.
+6. `--watch` -> keep monitoring local changes and auto-sync.
+7. `--bidirectional` (or `syncDirection: "bidirectional"`) -> apply Notion edits back to local markdown.
+8. `--no-archive` -> disable archiving of orphan Notion pages for locally deleted files.
+9. `--with-comments` -> in bidirectional mode, append Notion comments to local Markdown files.
 
 ## Technical constraints
 

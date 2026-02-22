@@ -70,7 +70,7 @@ export async function withRetry<T>(
 
 /**
  * Retrieves page metadata from Notion.
- * 
+ *
  * @param accessToken - The Notion access token.
  * @param pageId - The ID of the Notion page to retrieve.
  * @returns A promise resolving to the GetPageResponse.
@@ -78,4 +78,45 @@ export async function withRetry<T>(
 export async function getPage(accessToken: string, pageId: string): Promise<GetPageResponse> {
   const client = getNotionClient(accessToken);
   return withRetry(() => client.pages.retrieve({ page_id: pageId }));
+}
+
+export interface ChildPage {
+  id: string;
+  title: string;
+}
+
+/**
+ * Liste les pages enfants directes d'une page parente (blocs de type `child_page`).
+ * Utilisé pour la synchronisation bidirectionnelle Notion → local.
+ *
+ * @param accessToken - The Notion access token.
+ * @param parentPageId - The ID of the parent Notion page.
+ * @returns A promise resolving to an array of child page IDs and titles.
+ */
+export async function getChildPages(accessToken: string, parentPageId: string): Promise<ChildPage[]> {
+  const client = getNotionClient(accessToken);
+  const pages: ChildPage[] = [];
+  let cursor: string | undefined;
+
+  do {
+    const response = await withRetry(() =>
+      client.blocks.children.list({
+        block_id: parentPageId,
+        ...(cursor ? { start_cursor: cursor } : {}),
+      })
+    );
+
+    for (const block of response.results) {
+      if ((block as any).type === 'child_page') {
+        pages.push({
+          id: block.id,
+          title: (block as any).child_page?.title ?? 'Untitled',
+        });
+      }
+    }
+
+    cursor = response.has_more ? response.next_cursor ?? undefined : undefined;
+  } while (cursor);
+
+  return pages;
 }

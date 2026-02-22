@@ -62,6 +62,14 @@ export class ConfigManager {
     await this.save(config);
   }
 
+  async updateProject(name: string, updates: Partial<ProjectConfig>): Promise<void> {
+    const config = await this.load();
+    const idx = config.projects.findIndex(p => p.name === name);
+    if (idx === -1) throw new Error(`Project "${name}" not found`);
+    config.projects[idx] = { ...config.projects[idx], ...updates };
+    await this.save(config);
+  }
+
   async loadLocal(directory: string): Promise<ProjectConfig | null> {
     const localPath = path.join(directory, LOCAL_CONFIG_FILENAME);
     try {

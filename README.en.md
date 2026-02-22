@@ -63,6 +63,14 @@ npm link
     ```bash
     notiondoc config init
     ```
+
+    Then update settings without touching JSON files:
+
+    ```bash
+    notiondoc config set local enableToc true
+    notiondoc config set local syncDirection bidirectional
+    notiondoc config set local filePatterns "**/*.md,**/*.txt"
+    ```
 3.  **Synchronization**:
     ```bash
 # Standard synchronization
@@ -106,10 +114,17 @@ To ignore specific files, simply create a `.notiondocignore` file at the root of
 NotionDoc is designed to be modular and extensible:
 
 -   **SyncEngine**: The core detection and decision logic.
+-   **FileProcessor**: Transforms physical files into Notion structures.
+-   **ConfigManager**: Resolves local (`.notiondoc.json`) and global configuration.
 -   `--watch`, `-w`: Monitors local changes and syncs in real-time.
 -   `--force`, `-f`: Ignores hashes and pushes everything to Notion.
+-   `--bidirectional`, `-b`: Enables downstream sync from Notion changes back to local files.
+-   `--no-archive`: Disables automatic archiving of orphan Notion pages.
+-   `--with-comments`: In bidirectional mode, appends Notion comments to local Markdown files.
 
-## 🤖 Automation (GitHub Actions)
+## 🤖 CI/CD Automation
+
+### GitHub Actions
 
 You can automate synchronization on every `git push` by adding a `.github/workflows/sync-notion.yml` file:
 
@@ -134,9 +149,39 @@ jobs:
 
 > [!IMPORTANT]
 > Don't forget to add `NOTION_TOKEN` and `IMGBB_API_KEY` to your repository's **Secrets** (Settings > Secrets and variables > Actions).
--   **FileProcessor**: Transforms physical files into Notion structures.
--   **MediaProcessor**: Handles media uploading and caching.
 
+### GitLab CI/CD
+
+A ready-to-use `.gitlab-ci.yml` is provided at the project root. Copy it into your GitLab repository:
+
+```yaml
+default:
+  image: node:20-alpine
+stages:
+  - sync
+cache:
+  key: ${CI_COMMIT_REF_SLUG}-node
+  paths: [node_modules/]
+  policy: pull-push
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+sync-to-notion:
+  stage: sync
+  script:
+    - npm ci
+    - npm run build
+    - node dist/index.js sync
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: on_success
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: manual
+```
+
+> [!IMPORTANT]
+> Add `NOTION_TOKEN` and `IMGBB_API_KEY` to your GitLab project's CI/CD variables (Settings > CI/CD > Variables), marking them as **masked**.
 > [!NOTE]
 > For more technical details, check the [Architecture Documentation](docs/architecture.md).
 
@@ -145,9 +190,11 @@ jobs:
 ## 🚀 Roadmap
 
 Find all future ideas in the [TODOS.md](TODOS.md) file:
-- [ ] "Watch" mode for real-time sync.
-- [ ] Support for native Notion databases.
-- [ ] Official GitHub Action.
+- [ ] Improve sync resilience (retry/backoff + better rate-limit handling).
+- [ ] Add block-level Notion diffing (avoid full content replacement).
+- [ ] Handle orphan pages (locally deleted files).
+- [ ] Improve observability (structured logs, runId correlation).
+- [ ] Finalize desktop macOS scaling path.
 
 ---
 

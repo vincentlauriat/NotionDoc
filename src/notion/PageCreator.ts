@@ -145,4 +145,17 @@ export class PageCreator {
       }
     }
   }
+
+  /**
+   * Archives (deletes) a Notion page.
+   * 
+   * @param pageId - The ID of the page to archive.
+   */
+  async archive(pageId: string): Promise<void> {
+    const client = getNotionClient(this.accessToken);
+    await client.pages.update({
+      page_id: pageId,
+      archived: true,
+    });
+  }
 }

@@ -73,6 +73,10 @@ export class SyncTracker {
     this.state[this.key(projectName, relativePath)] = state;
   }
 
+  removeState(projectName: string, relativePath: string): void {
+    delete this.state[this.key(projectName, relativePath)];
+  }
+
   getFolderPageId(projectName: string, folderRelPath: string): string | undefined {
     return this.folderState[this.key(projectName, folderRelPath)];
   }
@@ -98,5 +102,20 @@ export class SyncTracker {
 
   getAllStates(): SyncStateMap {
     return { ...this.state };
+  }
+
+  /** Recherche un état par notionPageId pour un projet donné. */
+  findByNotionPageId(projectName: string, notionPageId: string): FileSyncState | undefined {
+    return this.getProjectStates(projectName).find(s => s.notionPageId === notionPageId);
+  }
+
+  /** Retourne l'ensemble des pageIds Notion correspondant à des dossiers trackés pour un projet. */
+  getFolderPageIds(projectName: string): Set<string> {
+    const prefix = `${projectName}::`;
+    return new Set(
+      Object.entries(this.folderState)
+        .filter(([key]) => key.startsWith(prefix))
+        .map(([, pageId]) => pageId)
+    );
   }
 }
