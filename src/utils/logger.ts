@@ -6,6 +6,15 @@ export function setJsonMode(enabled: boolean): void {
   jsonMode = enabled;
 }
 
+/** Active les logs de debug détaillés (--verbose). */
+let verboseMode = false;
+export function setVerboseMode(enabled: boolean): void {
+  verboseMode = enabled;
+}
+export function isVerbose(): boolean {
+  return verboseMode;
+}
+
 export function clearConsoleLine() {
   if (process.stdout.isTTY && process.stdout.clearLine) {
     process.stdout.clearLine(0);
@@ -29,6 +38,11 @@ export const logger = {
     console.error(chalk.red('✗'), msg);
   },
   dim: (msg: string) => writeLog(chalk.dim(msg)),
+  /** Affiché uniquement en mode --verbose. */
+  debug: (msg: string) => {
+    if (!verboseMode) return;
+    writeLog(chalk.magenta('⬡'), chalk.dim(msg));
+  },
   section: (msg: string) => {
     writeLog('');
     writeLog(chalk.bold.cyan(`▶ ${msg}`));

@@ -16,17 +16,22 @@ export class MediaProcessor {
      * @param baseDir - The directory where the markdown file is located (for resolving relative paths).
      */
     async processMarkdown(markdown: string, baseDir: string): Promise<string> {
+        // Traitement des blocs Mermaid avant les images
+        const withMermaid = await this.processMermaid(markdown);
+
         if (!this.apiKey) {
-            if (markdown.match(/!\[.*\]\(\.\/|\.\.\/|[^h][^t][^t][^p].*\.(png|jpg|jpeg|gif|webp|svg)\)/i)) {
+            if (withMermaid.match(/!\[.*\]\(\.\/|\.\.\/|[^h][^t][^t][^p].*\.(png|jpg|jpeg|gif|webp|svg)\)/i)) {
                 logger.warn('    ! Local images detected but IMGBB_API_KEY is missing. Images will not be displayed in Notion.');
             }
-            return markdown;
+            return withMermaid;
         }
+
+        const markdown2 = withMermaid;
 
         // Regex for markdown images: ![alt](path)
         const imageRegex = /!\[([^\]]*)\]\(([^)]+)\)/g;
-        let processedMarkdown = markdown;
-        const matches = Array.from(markdown.matchAll(imageRegex));
+        let processedMarkdown = markdown2;
+        const matches = Array.from(markdown2.matchAll(imageRegex));
 
         for (const match of matches) {
             const [fullMatch, alt, imagePath] = match;
@@ -53,6 +58,69 @@ export class MediaProcessor {
         }
 
         return processedMarkdown;
+    }
+
+    /**
+     * Remplace les blocs ```mermaid``` par des images générées via mermaid.ink,
+     * puis uploadées sur ImgBB si la clé est disponible.
+     */
+    private async processMermaid(markdown: string): Promise<string> {
+        const mermaidRegex = /```mermaid\n([\s\S]*?)```/g;
+        const matches = Array.from(markdown.matchAll(mermaidRegex));
+        if (matches.length === 0) return markdown;
+
+        let result = markdown;
+        for (const match of matches) {
+            const [fullBlock, definition] = match;
+            const encoded = Buffer.from(definition.trim()).toString('base64url');
+            const inkUrl = `https://mermaid.ink/img/${encoded}`;
+
+            const imageUrl = this.apiKey
+                ? (await this.uploadImageFromUrl(inkUrl)) ?? inkUrl
+                : inkUrl;
+
+            result = result.replace(fullBlock, `![Mermaid diagram](${imageUrl})`);
+            logger.dim(`    [mermaid] Diagram rendered -> ${imageUrl}`);
+        }
+        return result;
+    }
+
+    /**
+     * Télécharge une image depuis une URL distante et l'uploade sur ImgBB.
+     * Retourne null si l'upload échoue.
+     */
+    private async uploadImageFromUrl(url: string): Promise<string | null> {
+        if (!this.apiKey) return null;
+
+        const cacheKey = `url:${url}`;
+        if (this.uploadCache.has(cacheKey)) {
+            return this.uploadCache.get(cacheKey)!;
+        }
+
+        try {
+            const response = await fetch(url);
+            if (!response.ok) return null;
+            const buffer = Buffer.from(await response.arrayBuffer());
+            const base64Image = buffer.toString('base64');
+
+            const formData = new URLSearchParams();
+            formData.append('image', base64Image);
+
+            const uploadResponse = await fetch(`https://api.imgbb.com/1/upload?key=${this.apiKey}`, {
+                method: 'POST',
+                body: formData,
+            });
+
+            const result = await uploadResponse.json() as any;
+
+            if (result.success && result.data?.url) {
+                this.uploadCache.set(cacheKey, result.data.url);
+                return result.data.url;
+            }
+            return null;
+        } catch {
+            return null;
+        }
     }
 
     /**

@@ -1,4 +1,5 @@
-import { getNotionClient } from './NotionClient';
+import * as crypto from 'crypto';
+import { getNotionClient, getPageBlocks } from './NotionClient';
 import type { BlockObjectRequest } from '@notionhq/client/build/src/api-endpoints';
 
 // Notion limite à 100 blocs par appel API
@@ -147,8 +148,69 @@ export class PageCreator {
   }
 
   /**
+   * Met à jour une page avec optimisation : si les blocs sont identiques aux blocs existants,
+   * skip la mise à jour du contenu (seuls titre/icône/cover sont mis à jour).
+   *
+   * @param pageId - The ID of the page to update.
+   * @param title - The new title.
+   * @param blocks - The new content blocks.
+   * @param icon - Optional emoji icon.
+   * @param cover - Optional cover image URL.
+   * @returns true si le contenu a été mis à jour, false si skip (identique).
+   */
+  async smartUpdate(pageId: string, title: string, blocks: BlockObjectRequest[], icon?: string, cover?: string): Promise<boolean> {
+    const client = getNotionClient(this.accessToken);
+
+    // Mettre à jour titre + icône + cover inconditionnellement
+    await client.pages.update({
+      page_id: pageId,
+      properties: {
+        title: {
+          title: [{ type: 'text', text: { content: title } }],
+        },
+      },
+      icon: icon ? { type: 'emoji', emoji: icon as any } : undefined,
+      cover: cover ? { type: 'external', external: { url: cover } } : undefined,
+    });
+
+    // Comparer le contenu des blocs
+    const newHash = this.hashBlocks(blocks);
+    const existingRaw = await getPageBlocks(this.accessToken, pageId);
+    const existingHash = this.hashExistingBlocks(existingRaw);
+
+    if (newHash === existingHash) {
+      return false; // Contenu identique → skip
+    }
+
+    // Contenu différent → clear + replace
+    await sleep(RATE_LIMIT_DELAY_MS);
+    await this.clearPageBlocks(pageId);
+    await sleep(RATE_LIMIT_DELAY_MS);
+    await this.appendBlocks(pageId, blocks);
+    return true;
+  }
+
+  /** Hash JSON des blocs nouveaux (normalisation type + contenu). */
+  private hashBlocks(blocks: BlockObjectRequest[]): string {
+    const normalized = blocks.map(b => {
+      const type = b.type as string | undefined;
+      return { type, content: type ? (b as any)[type] : undefined };
+    });
+    return crypto.createHash('sha256').update(JSON.stringify(normalized)).digest('hex');
+  }
+
+  /** Hash JSON des blocs existants (normalisation type + contenu, sans métadonnées Notion). */
+  private hashExistingBlocks(blocks: any[]): string {
+    const normalized = blocks.map(b => {
+      const type = b.type;
+      return { type, content: b[type] };
+    });
+    return crypto.createHash('sha256').update(JSON.stringify(normalized)).digest('hex');
+  }
+
+  /**
    * Archives (deletes) a Notion page.
-   * 
+   *
    * @param pageId - The ID of the page to archive.
    */
   async archive(pageId: string): Promise<void> {

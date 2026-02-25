@@ -2,13 +2,13 @@
 # 🚀 NotionDoc
 
 
+![image.png](https://prod-files-secure.s3.us-west-2.amazonaws.com/ada318be-ae70-4685-9348-646393522b77/653be436-2194-4f83-aca2-a632c9572b6b/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466QMJ24CIQ%2F20260222%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20260222T113245Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEPf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJGMEQCIDhNJYZfm4kysts5SXzXYTsnkI9Dfba%2FYvKuYpoNtR%2FuAiAxeo90kvUTH7mmYeCrJEWQdf%2FxTcw2gRMdrDcIhavRoCqIBAjA%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F8BEAAaDDYzNzQyMzE4MzgwNSIM9KprkHs7kygpyfdhKtwDq7iWFCBpr5X2iWxRKJFWqunz9R8NxLDY14YpnVklvy7L2oovhrGjrf%2BrHroQom2SC77UqbSWXDBsPn3OlFH%2BOGNTcj%2B28nT8piDhk6yHPHQBaMpEOx4nWIG1vAXpuC%2BDS9ysuNQEv8bijUG7rZpeO5qQVUackGXoR0IqOvdwaYwIYj%2BAqp2hngJQTYGz%2B3ok2YgtAvWLFifBt4bgxfAKxgvr6S%2FvsQ2GRrMsoBsF5nQtbQA9lzdQFoN4Ary8DKVqJQF4sV2i0b%2BFJFwbrDWyxCCYMh6YBz4%2F0zPFKR7AFL9XX8ShdptS93Mxd%2FAU6%2BJEHKBxqHXrkwy1JjacGH8fOh6yjlHX0o3Qwfk4lOx%2FIX%2BFfA%2BwJXy3%2FKY2%2Fem7ZwtQ2VAvGVfKdf6y7gB%2FpfdK0VPlmLEwl%2F5YrpQ6rZW2DAG0ZeE0Aq7MM0MdLcqQoZ70WzFPQ1pVHPNcww8bya75DHJHRr0voYV2P8KcNep4nWAdOTR9OMs6nHc8Kc37XMXsEB4E4GGops8TXTL01cVhvJFQ76ssLlr%2FY9BEjJecQ2Xmq8Cv%2FERtxpoAqitjflH5UyEDC0p5mvAK31czlCOmYblN3OJ4%2FzawNCZ4u2bs0tVK50ZnY5E8xp%2BfbbcwrsXqzAY6pgEfbrfYFBjWax59Kd2LGzu9ZgARmWgwsJYvvlF8UsZBkJ6Okpy1Adiubfrg%2Fcnyd5dhvxTLQgShid5640WhEyq%2Ba62AAP5eo4jllp98KkmmViwG2MeWFuNlcnhEfoaxHhfYUI218n020LR5jdM4t8NbNnoKCr%2BIRICr4bn9Vs%2FWIBtVRb1vHnDoNDzztijthILnc3hrhNjqRF6sZKWxl5Xv2ysUx0qz&X-Amz-Signature=8f1933bfcefa537af0835afe0e4840c3bf0a060928eb75614c33c4da52603136&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject)
+
+
 **Synchronisez votre savoir, sans effort.**
 
 
 NotionDoc est une CLI TypeScript puissante qui transforme votre structure de fichiers locale en un espace de documentation Notion élégant, organisé et toujours à jour. Il fait le pont entre la documentation technique stockée dans Git et les parties prenantes non-techniques.
-
-
-![ai-generated-image.png](https://prod-files-secure.s3.us-west-2.amazonaws.com/ada318be-ae70-4685-9348-646393522b77/b1af4ee5-f960-4077-b30d-44ef461cea46/ai-generated-image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466SBEWF6FV%2F20260221%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20260221T231900Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEOz%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDtygnPLe8dVVGEAnl4GnB5jHvJt8hr3HHDIrbqu9MxngIgQF4J%2B668VyjD3srMONUEmp2xnqjKyfRUv8pUgcrxevwqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDFVh7uDw7pD0YH6ShCrcA42s4fwa3JbBUwEjgYM67bR%2BNbAcqN7HLtXOBRF7xNZdxEhaJ1rbV4BIcT1arGEEQWLH%2BaDF7hYT9v929LNb6d57oTROqXJDJF3WdxV6vyIYgGuYBMhiRK4DW3R%2BatrlbYq1MI7LKlKr4%2FlblCpf7JrqLwHdG6ECP4KFyM0rMfj8mAu6C8O9h28AXp2AWe85Ur03swDny5LYNZ9Q2QbiZ3KgMkOITRvj5zlKtqrSECtKFW1tQilAMKu9fi391Gs2wA2iVM7DF1t8qRKe4pR9SjBK4t7LdxwA7vA6moLUgHM14f%2BD7gtrW0b1%2FBPLWaU52bH41RqeaCoTMDxTULu4c%2BhqDr1HyO4CYbL0pw3glpoxsCqhk8kHtqK4PhnDjf064iNoDbscSCUVWivAxZf9yh1BKKNnWCEBiKjbztJP1NQmbAQFbb0mfws3CZU7wQPN1CnPMDlakB%2Fa5MIK9HbK%2FVhqzpRlzVLZu%2FQ5CvvMGzTZEE%2BrLLiXcg4Snz6PZBoNqYHQsgaaYqcihJ5u0676GTGledDx3OARzaWnInEQ6E1a2E%2Bz237gZAs9QxEd%2F5WO1GBHCXvCMv7gK13Dz23YCHiFifOyRx7PCmXV7C%2Fwos5IlTb4wlhjmoeWdpteMN6k6MwGOqUBMfXPjvsMf0eIQ9cYymO7ea5r3TVMXF054yhNXwS9m90gqb%2Bxs1dhSZ0h4HKBuwmh0ZJmJFerX4vrZfJxIkvSOoRLVKwD5OE6tc1wwh%2Bb4dPLQjI9QIyBfpAxCJh%2FW8MxvBDoSCGnsYasZmXwY48GQuOiimnAbyLx2ZCCSfErOogMn%2FwG%2BQcFwG%2B80Po3K332GHSijWbWrfBqGtq1dilzGhCR%2FoNx&X-Amz-Signature=b354102fe4dde1aa4b0701d21cc971a5f3229e4cb2b57f422c192b7ee9e994c2&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject)
 
 
 ## 💡 Pourquoi NotionDoc ?
@@ -32,7 +32,10 @@ NotionDoc résout ce problème en :
 - **📦 Multi-format** : Support natif du Markdown, du texte brut et du JSON (avec conversion intelligente en tableaux Notion).
 - **🔍 Diagnostic Intégré** : Une commande `check` pour valider votre configuration et vos accès en un clin d'œil.
 
-![ai-generated-image.png](https://prod-files-secure.s3.us-west-2.amazonaws.com/ada318be-ae70-4685-9348-646393522b77/0c9e5306-06d9-4eae-af5f-030958df4c13/ai-generated-image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466SBEWF6FV%2F20260221%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20260221T231900Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEOz%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDtygnPLe8dVVGEAnl4GnB5jHvJt8hr3HHDIrbqu9MxngIgQF4J%2B668VyjD3srMONUEmp2xnqjKyfRUv8pUgcrxevwqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDFVh7uDw7pD0YH6ShCrcA42s4fwa3JbBUwEjgYM67bR%2BNbAcqN7HLtXOBRF7xNZdxEhaJ1rbV4BIcT1arGEEQWLH%2BaDF7hYT9v929LNb6d57oTROqXJDJF3WdxV6vyIYgGuYBMhiRK4DW3R%2BatrlbYq1MI7LKlKr4%2FlblCpf7JrqLwHdG6ECP4KFyM0rMfj8mAu6C8O9h28AXp2AWe85Ur03swDny5LYNZ9Q2QbiZ3KgMkOITRvj5zlKtqrSECtKFW1tQilAMKu9fi391Gs2wA2iVM7DF1t8qRKe4pR9SjBK4t7LdxwA7vA6moLUgHM14f%2BD7gtrW0b1%2FBPLWaU52bH41RqeaCoTMDxTULu4c%2BhqDr1HyO4CYbL0pw3glpoxsCqhk8kHtqK4PhnDjf064iNoDbscSCUVWivAxZf9yh1BKKNnWCEBiKjbztJP1NQmbAQFbb0mfws3CZU7wQPN1CnPMDlakB%2Fa5MIK9HbK%2FVhqzpRlzVLZu%2FQ5CvvMGzTZEE%2BrLLiXcg4Snz6PZBoNqYHQsgaaYqcihJ5u0676GTGledDx3OARzaWnInEQ6E1a2E%2Bz237gZAs9QxEd%2F5WO1GBHCXvCMv7gK13Dz23YCHiFifOyRx7PCmXV7C%2Fwos5IlTb4wlhjmoeWdpteMN6k6MwGOqUBMfXPjvsMf0eIQ9cYymO7ea5r3TVMXF054yhNXwS9m90gqb%2Bxs1dhSZ0h4HKBuwmh0ZJmJFerX4vrZfJxIkvSOoRLVKwD5OE6tc1wwh%2Bb4dPLQjI9QIyBfpAxCJh%2FW8MxvBDoSCGnsYasZmXwY48GQuOiimnAbyLx2ZCCSfErOogMn%2FwG%2BQcFwG%2B80Po3K332GHSijWbWrfBqGtq1dilzGhCR%2FoNx&X-Amz-Signature=374272eeacb634b6ec42883d956df04c8d83e755d1e6a2813b0c6750f353d750&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject)
+![image]()
+
+
+![image.png](https://prod-files-secure.s3.us-west-2.amazonaws.com/ada318be-ae70-4685-9348-646393522b77/051257b6-7c25-4ec1-b3e8-a4c0520f7ec9/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466QMJ24CIQ%2F20260222%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20260222T113245Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEPf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJGMEQCIDhNJYZfm4kysts5SXzXYTsnkI9Dfba%2FYvKuYpoNtR%2FuAiAxeo90kvUTH7mmYeCrJEWQdf%2FxTcw2gRMdrDcIhavRoCqIBAjA%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F8BEAAaDDYzNzQyMzE4MzgwNSIM9KprkHs7kygpyfdhKtwDq7iWFCBpr5X2iWxRKJFWqunz9R8NxLDY14YpnVklvy7L2oovhrGjrf%2BrHroQom2SC77UqbSWXDBsPn3OlFH%2BOGNTcj%2B28nT8piDhk6yHPHQBaMpEOx4nWIG1vAXpuC%2BDS9ysuNQEv8bijUG7rZpeO5qQVUackGXoR0IqOvdwaYwIYj%2BAqp2hngJQTYGz%2B3ok2YgtAvWLFifBt4bgxfAKxgvr6S%2FvsQ2GRrMsoBsF5nQtbQA9lzdQFoN4Ary8DKVqJQF4sV2i0b%2BFJFwbrDWyxCCYMh6YBz4%2F0zPFKR7AFL9XX8ShdptS93Mxd%2FAU6%2BJEHKBxqHXrkwy1JjacGH8fOh6yjlHX0o3Qwfk4lOx%2FIX%2BFfA%2BwJXy3%2FKY2%2Fem7ZwtQ2VAvGVfKdf6y7gB%2FpfdK0VPlmLEwl%2F5YrpQ6rZW2DAG0ZeE0Aq7MM0MdLcqQoZ70WzFPQ1pVHPNcww8bya75DHJHRr0voYV2P8KcNep4nWAdOTR9OMs6nHc8Kc37XMXsEB4E4GGops8TXTL01cVhvJFQ76ssLlr%2FY9BEjJecQ2Xmq8Cv%2FERtxpoAqitjflH5UyEDC0p5mvAK31czlCOmYblN3OJ4%2FzawNCZ4u2bs0tVK50ZnY5E8xp%2BfbbcwrsXqzAY6pgEfbrfYFBjWax59Kd2LGzu9ZgARmWgwsJYvvlF8UsZBkJ6Okpy1Adiubfrg%2Fcnyd5dhvxTLQgShid5640WhEyq%2Ba62AAP5eo4jllp98KkmmViwG2MeWFuNlcnhEfoaxHhfYUI218n020LR5jdM4t8NbNnoKCr%2BIRICr4bn9Vs%2FWIBtVRb1vHnDoNDzztijthILnc3hrhNjqRF6sZKWxl5Xv2ysUx0qz&X-Amz-Signature=4a5b6f383a6b5947d1e434d3124fc2bed3e82a686c0faebc30856b87b7be7868&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject)
 
 
 ## 🛠️ Installation rapide
@@ -68,7 +71,9 @@ npm link
     notiondoc config init
     ```
 
+
     Modifiez ensuite la configuration sans toucher aux fichiers JSON :
+
 
     ```bash
     notiondoc config set local enableToc true
@@ -81,29 +86,29 @@ npm link
     ```bash
     # Synchronisation standard (local → Notion)
     notiondoc sync
-
+    
     # Mode Watch (temps réel)
     notiondoc sync --watch
-
+    
     # Forcer la mise à jour (écrase Notion)
     notiondoc sync --force
-
+    
     # Exporter tout Notion → local (sans push)
     notiondoc export
-
+    
     # Ouvrir la page Notion d'un fichier dans le navigateur
     notiondoc open docs/architecture.md
-
+    
     # Générer un rapport Markdown après la sync
     notiondoc sync --report
-
+    
     # Sortie JSON structurée (CI/CD)
     notiondoc sync --json
     ```
 
----
 
 ## 🎨 Rendu visuel dans Notion
+
 
 NotionDoc ne se contente pas de copier du texte. Il crée une véritable **expérience de lecture** :
 
@@ -112,13 +117,13 @@ NotionDoc ne se contente pas de copier du texte. Il crée une véritable **expé
 - **Fil d'Ariane** : Navigation facilitée entre vos dossiers directement depuis Notion.
 - **Tableaux JSON** : Vos listes d'objets JSON deviennent de vraies bases de données/tableaux Notion.
 
----
-
 ## ⚙️ Configuration avancée
+
 
 Dans votre fichier `.env` :
 
-```env
+
+```plain text
 NOTION_TOKEN=secret_xxx       # Votre jeton d'intégration
 IMGBB_API_KEY=xxx            # Optionnel : Pour l'hébergement d'images
 ```
@@ -140,7 +145,7 @@ NotionDoc est conçu pour être modulaire et extensible :
 - **RenameDetector** : Détecte les renommages/déplacements de fichiers pour préserver l'historique Notion.
 - **WatchEngine** : Surveille le système de fichiers et déclenche la sync en temps réel.
 
-**Options `notiondoc sync` :**
+**Options** **`notiondoc sync`** **:**
 
 - `--watch`, `-w` : Surveille les changements locaux et synchronise en temps réel
 - `--force`, `-f` : Ignore les hashs et renvoie tout vers Notion
@@ -155,14 +160,14 @@ NotionDoc est conçu pour être modulaire et extensible :
 - `notiondoc export [projet]` : Tire tout le contenu Notion → local sans push
 - `notiondoc open <fichier>` : Ouvre la page Notion correspondante dans le navigateur par défaut
 
-![ai-generated-image.png](https://prod-files-secure.s3.us-west-2.amazonaws.com/ada318be-ae70-4685-9348-646393522b77/4cbcdff1-4cc3-44b8-8c27-eceb531d9f69/ai-generated-image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466SBEWF6FV%2F20260221%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20260221T231900Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEOz%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDtygnPLe8dVVGEAnl4GnB5jHvJt8hr3HHDIrbqu9MxngIgQF4J%2B668VyjD3srMONUEmp2xnqjKyfRUv8pUgcrxevwqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDFVh7uDw7pD0YH6ShCrcA42s4fwa3JbBUwEjgYM67bR%2BNbAcqN7HLtXOBRF7xNZdxEhaJ1rbV4BIcT1arGEEQWLH%2BaDF7hYT9v929LNb6d57oTROqXJDJF3WdxV6vyIYgGuYBMhiRK4DW3R%2BatrlbYq1MI7LKlKr4%2FlblCpf7JrqLwHdG6ECP4KFyM0rMfj8mAu6C8O9h28AXp2AWe85Ur03swDny5LYNZ9Q2QbiZ3KgMkOITRvj5zlKtqrSECtKFW1tQilAMKu9fi391Gs2wA2iVM7DF1t8qRKe4pR9SjBK4t7LdxwA7vA6moLUgHM14f%2BD7gtrW0b1%2FBPLWaU52bH41RqeaCoTMDxTULu4c%2BhqDr1HyO4CYbL0pw3glpoxsCqhk8kHtqK4PhnDjf064iNoDbscSCUVWivAxZf9yh1BKKNnWCEBiKjbztJP1NQmbAQFbb0mfws3CZU7wQPN1CnPMDlakB%2Fa5MIK9HbK%2FVhqzpRlzVLZu%2FQ5CvvMGzTZEE%2BrLLiXcg4Snz6PZBoNqYHQsgaaYqcihJ5u0676GTGledDx3OARzaWnInEQ6E1a2E%2Bz237gZAs9QxEd%2F5WO1GBHCXvCMv7gK13Dz23YCHiFifOyRx7PCmXV7C%2Fwos5IlTb4wlhjmoeWdpteMN6k6MwGOqUBMfXPjvsMf0eIQ9cYymO7ea5r3TVMXF054yhNXwS9m90gqb%2Bxs1dhSZ0h4HKBuwmh0ZJmJFerX4vrZfJxIkvSOoRLVKwD5OE6tc1wwh%2Bb4dPLQjI9QIyBfpAxCJh%2FW8MxvBDoSCGnsYasZmXwY48GQuOiimnAbyLx2ZCCSfErOogMn%2FwG%2BQcFwG%2B80Po3K332GHSijWbWrfBqGtq1dilzGhCR%2FoNx&X-Amz-Signature=fa948dad5593499b2b043555da4e490cb76f181ab2fb637f0edc479397433bdc&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject)
-
-
 ## 🤖 Automatisation CI/CD
+
 
 ### GitHub Actions
 
+
 Vous pouvez automatiser la synchronisation à chaque `git push` en ajoutant un fichier `.github/workflows/sync-notion.yml` :
+
 
 ```yaml
 name: Sync to Notion
@@ -183,12 +188,14 @@ jobs:
           IMGBB_API_KEY: ${{ secrets.IMGBB_API_KEY }}
 ```
 
-> [!IMPORTANT]
+> [!IMPORTANT]  
 > N'oubliez pas d'ajouter `NOTION_TOKEN` et `IMGBB_API_KEY` dans les **Secrets** de votre dépôt GitHub (Settings > Secrets and variables > Actions).
 
 ### GitLab CI/CD
 
+
 Un fichier `.gitlab-ci.yml` est fourni à la racine du projet. Copiez-le dans votre dépôt GitLab :
+
 
 ```yaml
 default:
@@ -216,14 +223,15 @@ sync-to-notion:
       when: manual
 ```
 
-> [!IMPORTANT]
-> Ajoutez `NOTION_TOKEN` et `IMGBB_API_KEY` dans les variables CI/CD de votre projet GitLab (Settings > CI/CD > Variables), en les marquant **masquées**.
-> [!NOTE]
-> Pour plus de détails techniques, consultez la [Documentation de l'Architecture](docs/architecture.md).
+> [!IMPORTANT]  
+> Ajoutez `NOTION_TOKEN` et `IMGBB_API_KEY` dans les variables CI/CD de votre projet GitLab (Settings > CI/CD > Variables), en les marquant **masquées**.  
+> [!NOTE]  
+> Pour plus de détails techniques, consultez la Documentation de l'Architecture.
 
 ## 🚀 Prochaines étapes (Roadmap)
 
-Retrouvez toutes les idées d'évolutions dans le fichier [TODOS.md](TODOS.md) :
+
+Retrouvez toutes les idées d'évolutions dans le fichier TODOS.md :
 
 - [ ] Diff bloc-à-bloc Notion (éviter le remplacement complet des blocs à chaque update).
 - [ ] Paralléliser les uploads ImgBB pour réduire la durée de sync sur les docs riches en images.

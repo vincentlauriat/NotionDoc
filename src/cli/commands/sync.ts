@@ -6,7 +6,7 @@ import { WatchEngine } from '../../sync/WatchEngine';
 import { ConfigManager } from '../../config/ConfigManager';
 import { ProjectConfig, SyncResult } from '../../config/types';
 import { TokenStore } from '../../auth/TokenStore';
-import { logger, setJsonMode } from '../../utils/logger';
+import { logger, setJsonMode, setVerboseMode } from '../../utils/logger';
 
 export function registerSyncCommand(program: Command): void {
   program
@@ -19,9 +19,14 @@ export function registerSyncCommand(program: Command): void {
     .option('--no-archive', 'Disable archiving of Notion pages whose local files have been deleted')
     .option('--with-comments', 'Fetch Notion comments and append them to local Markdown files')
     .option('--report [path]', 'Write a Markdown sync report to the given path (default: sync-report.md)')
+    .option('--report-history [dir]', 'Write a timestamped Markdown report in a directory (default: sync-reports/)')
     .option('--json', 'Output results as JSON (silences all logs, useful for CI/CD)')
-    .action(async (projectName: string | undefined, options: { dryRun?: boolean; force?: boolean; bidirectional?: boolean; watch?: boolean; archive?: boolean; withComments?: boolean; report?: string | boolean; json?: boolean }) => {
+    .option('-v, --verbose', 'Show API calls, sync decisions and full error stacks')
+    .option('--file <path>', 'Sync a single specific file (relative or absolute path)')
+    .option('--conflict <mode>', 'Conflict resolution mode: local | notion | interactive (default: local)', 'local')
+    .action(async (projectName: string | undefined, options: { dryRun?: boolean; force?: boolean; bidirectional?: boolean; watch?: boolean; archive?: boolean; withComments?: boolean; report?: string | boolean; reportHistory?: string | boolean; json?: boolean; verbose?: boolean; file?: string; conflict?: string }) => {
       if (options.json) setJsonMode(true);
+      if (options.verbose) setVerboseMode(true);
 
       let accessToken = process.env.NOTION_TOKEN;
       let tokenSource = '.env (NOTION_TOKEN)';
@@ -80,6 +85,9 @@ export function registerSyncCommand(program: Command): void {
         bidirectional: options.bidirectional ?? false,
         noArchive: options.archive === false,
         withComments: options.withComments ?? false,
+        verbose: options.verbose ?? false,
+        targetFile: options.file ? path.resolve(options.file) : undefined,
+        conflictMode: (options.conflict as 'local' | 'notion' | 'interactive') ?? 'local',
       });
 
       let totalCreated = 0;
@@ -175,6 +183,20 @@ export function registerSyncCommand(program: Command): void {
           totalCreated, totalUpdated, totalSkipped, totalArchived, totalErrors, totalDurationMs,
         });
         logger.info(`Report written to ${reportPath}`);
+      }
+
+      if (options.reportHistory !== undefined && options.reportHistory !== false) {
+        const historyDir = typeof options.reportHistory === 'string'
+          ? path.resolve(options.reportHistory)
+          : path.resolve('sync-reports');
+        const timestamp = new Date().toISOString().replace(/:/g, '-').replace('T', '_').slice(0, 19);
+        const historyPath = path.join(historyDir, `sync-report-${timestamp}.md`);
+        await writeSyncReport(historyPath, projectResults, {
+          dryRun: options.dryRun ?? false,
+          bidirectional: options.bidirectional ?? false,
+          totalCreated, totalUpdated, totalSkipped, totalArchived, totalErrors, totalDurationMs,
+        });
+        logger.info(`Historical report written to ${historyPath}`);
       }
 
       if (options.watch) {

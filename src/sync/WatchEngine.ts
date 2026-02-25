@@ -58,7 +58,7 @@ export class WatchEngine {
     private handleFileChange(project: ProjectConfig, absolutePath: string, relativePath: string): void {
         // 1. Basic filtering by extension (optimization)
         const ext = path.extname(relativePath).slice(1).toLowerCase();
-        const supportedExtensions = ['md', 'txt', 'json'];
+        const supportedExtensions = ['md', 'txt', 'json', 'csv', 'xlsx', 'xls', 'ods', 'pdf'];
         if (!supportedExtensions.includes(ext)) return;
 
         // 2. Debouncing

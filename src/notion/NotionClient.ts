@@ -80,6 +80,44 @@ export async function getPage(accessToken: string, pageId: string): Promise<GetP
   return withRetry(() => client.pages.retrieve({ page_id: pageId }));
 }
 
+/**
+ * Désarchive une page Notion (la rend à nouveau visible).
+ *
+ * @param accessToken - The Notion access token.
+ * @param pageId - The ID of the page to unarchive.
+ */
+export async function unarchivePage(accessToken: string, pageId: string): Promise<void> {
+  await withRetry(() =>
+    getNotionClient(accessToken).pages.update({ page_id: pageId, archived: false })
+  );
+}
+
+/**
+ * Récupère tous les blocs enfants d'une page Notion (pagination automatique).
+ *
+ * @param accessToken - The Notion access token.
+ * @param pageId - The ID of the Notion page.
+ * @returns A promise resolving to an array of block objects.
+ */
+export async function getPageBlocks(accessToken: string, pageId: string): Promise<any[]> {
+  const client = getNotionClient(accessToken);
+  const blocks: any[] = [];
+  let cursor: string | undefined;
+
+  do {
+    const response = await withRetry(() =>
+      client.blocks.children.list({
+        block_id: pageId,
+        ...(cursor ? { start_cursor: cursor } : {}),
+      })
+    );
+    blocks.push(...response.results);
+    cursor = response.has_more ? response.next_cursor ?? undefined : undefined;
+  } while (cursor);
+
+  return blocks;
+}
+
 export interface ChildPage {
   id: string;
   title: string;

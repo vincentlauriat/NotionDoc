@@ -5,6 +5,7 @@ obj/
 dist/
 node_modules/
 .npm/
+_bmad/
 
 # Temp files
 *.tmp

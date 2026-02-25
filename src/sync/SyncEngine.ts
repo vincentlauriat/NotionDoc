@@ -1,4 +1,5 @@
 import * as path from 'path';
+import * as readline from 'readline';
 import { ProjectConfig, SyncOptions, SyncResult } from '../config/types';
 import { FileScanner, ScannedFile } from './FileScanner';
 import { SyncTracker } from './SyncTracker';
@@ -6,11 +7,34 @@ import { FileProcessor } from './FileProcessor';
 import { RenameDetector } from './RenameDetector';
 import { CommentReader } from '../notion/CommentReader';
 import { CommentConverter } from '../converters/CommentConverter';
-import { logger, clearConsoleLine } from '../utils/logger';
+import { logger, clearConsoleLine, isVerbose } from '../utils/logger';
 import { getPage, getChildPages } from '../notion/NotionClient';
 import * as fs from 'fs/promises';
 import { computeHash } from '../utils/hash';
 import { FileSyncState } from './SyncTracker';
+import { SyncCheckpoint } from './SyncCheckpoint';
+
+/**
+ * Prompt interactif pour résoudre un conflit fichier local vs Notion.
+ * Retourne 'local', 'notion' ou 'skip'.
+ */
+async function promptConflict(filePath: string): Promise<'local' | 'notion' | 'skip'> {
+  if (!process.stdin.isTTY) return 'local';
+
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  return new Promise(resolve => {
+    rl.question(
+      `\n  Conflit sur ${filePath}\n  [L]ocal / [N]otion / [S]kip ? (L) `,
+      answer => {
+        rl.close();
+        const a = answer.trim().toLowerCase();
+        if (a === 'n' || a === 'notion') resolve('notion');
+        else if (a === 's' || a === 'skip') resolve('skip');
+        else resolve('local');
+      }
+    );
+  });
+}
 
 function isArchivedError(err: unknown): boolean {
   const e = err as { code?: string; message?: string };
@@ -35,6 +59,7 @@ export class SyncEngine {
   private options: SyncOptions;
   // Chemins de fichiers renommés nécessitant une mise à jour du titre Notion
   private renamedTitlePaths = new Set<string>();
+  private checkpoint = new SyncCheckpoint();
 
   private async appendNewCommentsIfAny(
     project: ProjectConfig,
@@ -185,7 +210,7 @@ export class SyncEngine {
           if (this.options.force) {
             const segments = folderRelPath.split('/');
             const folderName = segments[segments.length - 1];
-            await this.processor.updatePage(existing, folderName, [], undefined, folderRelPath);
+            await this.processor.updatePage(existing, folderName, [], undefined, folderRelPath, project.accentColor);
           }
           return existing;
         }
@@ -205,7 +230,7 @@ export class SyncEngine {
         ? project.notionParentPageId
         : await this.ensureFolderPage(project, parentRelPath);
 
-    const pageId = await this.processor.createPage(parentPageId, folderName, [], undefined, folderRelPath);
+    const pageId = await this.processor.createPage(parentPageId, folderName, [], undefined, folderRelPath, project.accentColor);
     this.tracker.setFolderPageId(project.name, folderRelPath, pageId);
     logger.dim(`    [dir] ${folderRelPath}/ (new ID: ${pageId})`);
     return pageId;
@@ -227,10 +252,28 @@ export class SyncEngine {
     const startTime = Date.now();
     const result: SyncResult = { created: 0, updated: 0, skipped: 0, archived: 0, errors: 0 };
 
+    // Checkpoint : charger et signaler reprise si applicable
+    await this.checkpoint.load();
+    if (this.checkpoint.hasIncompleteCheckpoint(project.name)) {
+      const cp = this.checkpoint.get()!;
+      logger.warn(`  Reprise d'une sync interrompue (${cp.processed.length} fichier(s) déjà traités).`);
+    } else {
+      await this.checkpoint.start(project.name);
+    }
+
     await this.tracker.load();
     await this.processor.loadTemplates(project);
 
-    const files = await this.scanner.scan(project);
+    let files = await this.scanner.scan(project);
+
+    // Filtre par fichier cible si --file est fourni
+    if (this.options.targetFile) {
+      files = files.filter(f => f.absolutePath === this.options.targetFile);
+      if (files.length === 0) {
+        logger.warn(`  ! Target file not found in project scan: ${this.options.targetFile}`);
+      }
+    }
+
     logger.dim(`  Found ${files.length} file(s) to process`);
 
     if (files.some(f => f.extension === 'md')) {
@@ -266,7 +309,17 @@ export class SyncEngine {
     }
 
     for (let i = 0; i < files.length; i++) {
-      await this.syncFile(project, files[i], result, i + 1, files.length);
+      const file = files[i];
+      // Skip les fichiers déjà traités lors d'une reprise de checkpoint
+      if (!this.options.dryRun && this.checkpoint.wasProcessed(file.relativePath)) {
+        logger.dim(`    [CHECKPOINT-SKIP] ${file.relativePath} (already processed)`);
+        result.skipped++;
+        continue;
+      }
+      await this.syncFile(project, file, result, i + 1, files.length);
+      if (!this.options.dryRun) {
+        await this.checkpoint.markProcessed(file.relativePath);
+      }
     }
 
     // Gestion des orphelins (fichiers supprimés localement)
@@ -308,6 +361,7 @@ export class SyncEngine {
 
     if (!this.options.dryRun) {
       await this.tracker.persist();
+      await this.checkpoint.complete();
     }
 
     const endTime = Date.now();
@@ -353,19 +407,24 @@ export class SyncEngine {
       let notionLastEditedTime: string | undefined;
       let notionPageMissing = false;
       if (existingState) {
+        logger.debug(`    [API] getPage(${existingState.notionPageId}) pour ${file.relativePath}`);
         try {
           const pageInfo = await getPage(this.processor['notionAccessToken'], existingState.notionPageId);
           if ('archived' in pageInfo && pageInfo.archived) {
             notionPageMissing = true;
+            logger.debug(`    [API] Page archivée — sera recréée`);
           } else if ('last_edited_time' in pageInfo) {
             notionLastEditedTime = pageInfo.last_edited_time;
+            logger.debug(`    [API] last_edited_time = ${notionLastEditedTime}`);
           }
         } catch (err: any) {
           // Si la page est supprimée (404), on la marquera comme manquante pour la recréer
           if (err.status === 404) {
             notionPageMissing = true;
+            logger.debug(`    [API] Page introuvable (404) — sera recréée`);
           } else {
             logger.warn(`    ! Impossible de récupérer les infos Notion pour ${file.relativePath}`);
+            if (isVerbose() && err.stack) logger.debug(`    [STACK] ${err.stack}`);
           }
         }
       }
@@ -389,22 +448,24 @@ export class SyncEngine {
         isNotionModified = apiTime > (savedTime + tolerance);
       }
 
-      if (this.options.bidirectional) {
-        logger.dim(`    [DEBUG] ${file.relativePath}:`);
-        logger.dim(`      - Local Hash:  ${hash}`);
-        logger.dim(`      - State Hash:  ${existingState?.contentHash}`);
-        logger.dim(`      - Notion Time: ${notionLastEditedTime}`);
-        logger.dim(`      - State Time:  ${notionSavedTime}`);
-        logger.dim(`      - Results:     isNotionModified=${isNotionModified}, isLocalModified=${isLocalModified}`);
+      if (this.options.verbose) {
+        logger.debug(`    [DEBUG] ${file.relativePath}:`);
+        logger.debug(`      - Local Hash:  ${hash}`);
+        logger.debug(`      - State Hash:  ${existingState?.contentHash ?? '(none)'}`);
+        logger.debug(`      - Notion Page: ${existingState?.notionPageId ?? '(none)'}`);
+        logger.debug(`      - Notion Time: ${notionLastEditedTime ?? '(none)'}`);
+        logger.debug(`      - State Time:  ${notionSavedTime ?? '(none)'}`);
+        logger.debug(`      - needsCreate=${needsCreate}, needsUpdate=${needsUpdate}`);
+        logger.debug(`      - isNotionModified=${isNotionModified}, isLocalModified=${isLocalModified}`);
 
         if (isNotionModified && isLocalModified) {
           logger.warn(`      - [CONFLICT] Local and Notion both modified. Local wins by default.`);
         } else if (isNotionModified && !isLocalModified) {
-          logger.success(`      - [DECISION] Notion is newer. PULL expected.`);
+          logger.debug(`      - [DECISION] Notion is newer. PULL expected.`);
         } else if (!isNotionModified && isLocalModified) {
-          logger.info(`      - [DECISION] Local is newer. PUSH expected.`);
+          logger.debug(`      - [DECISION] Local is newer. PUSH expected.`);
         } else {
-          logger.dim(`      - [DECISION] Up to date.`);
+          logger.debug(`      - [DECISION] Up to date.`);
         }
       }
 
@@ -493,10 +554,42 @@ export class SyncEngine {
         return;
       }
 
-      // --- Cas: Conflit (Oversimplifié : on pousse par-dessus) ---
-      if (isNotionModified && isLocalModified) {
-        logger.warn(`    ! ${file.relativePath} modified locally AND on Notion. Overwriting Notion with local changes.`);
-        // Comportement actuel: On écrase (Update Notion)
+      // --- Cas: Conflit (local ET Notion modifiés) ---
+      if (isNotionModified && isLocalModified && !needsCreate) {
+        const mode = this.options.conflictMode ?? 'local';
+        let resolution: 'local' | 'notion' | 'skip';
+
+        if (mode === 'interactive') {
+          resolution = await promptConflict(file.relativePath);
+        } else {
+          resolution = mode;
+        }
+
+        if (resolution === 'skip') {
+          logger.warn(`    [CONFLICT-SKIP] ${file.relativePath}`);
+          result.skipped++;
+          return;
+        }
+
+        if (resolution === 'notion') {
+          logger.warn(`    [CONFLICT] ${file.relativePath} → Notion wins, pulling from Notion.`);
+          if (!dryRun && existingState) {
+            const mdContent = await this.processor.convertNotionToMarkdown(existingState.notionPageId);
+            await fs.writeFile(file.absolutePath, mdContent, 'utf-8');
+            const newHash = computeHash(mdContent);
+            this.tracker.setState(project.name, file.relativePath, {
+              ...existingState,
+              contentHash: newHash,
+              notionLastEditedTime: notionLastEditedTime ?? existingState.notionLastEditedTime,
+              lastSyncedAt: new Date().toISOString(),
+            });
+          }
+          result.updated++;
+          return;
+        }
+
+        // resolution === 'local' : on pousse les modifications locales (fall-through)
+        logger.warn(`    [CONFLICT] ${file.relativePath} modified locally AND on Notion. Local wins.`);
       }
 
       // Mode export (pull-only) : skip toutes les opérations de push
@@ -543,7 +636,9 @@ export class SyncEngine {
       }
 
       const blocks = await this.processor.toNotionBlocks(file, content, project);
-      const title = file.filename;
+      const overrides = this.processor.getFileOverrides(file, content);
+      const title = overrides.title ?? file.filename;
+      const resolvedAccentColor = overrides.accentColor ?? project.accentColor;
 
       // Résoudre la page parente une seule fois (utile aussi pour le fallback recreate)
       const dirPath = path.dirname(file.relativePath).replace(/\\/g, '/');
@@ -553,7 +648,7 @@ export class SyncEngine {
           : await this.ensureFolderPage(project, dirPath);
 
       if (needsCreate) {
-        const pageId = await this.processor.createPage(parentPageId, title, blocks, file.extension);
+        const pageId = await this.processor.createPage(parentPageId, title, blocks, file.extension, undefined, resolvedAccentColor);
 
         let newNotionTime = new Date().toISOString();
         try {
@@ -574,12 +669,12 @@ export class SyncEngine {
 
       } else if (needsUpdate && existingState) {
         try {
-          await this.processor.updatePage(existingState.notionPageId, title, blocks, file.extension);
+          await this.processor.updatePage(existingState.notionPageId, title, blocks, file.extension, undefined, resolvedAccentColor);
         } catch (err) {
           if (!isArchivedError(err)) throw err;
           // La page a été archivée dans Notion → recréer
           logger.warn(`    ! ${file.relativePath} (archived in Notion, recreating...)`);
-          const pageId = await this.processor.createPage(parentPageId, title, blocks, file.extension);
+          const pageId = await this.processor.createPage(parentPageId, title, blocks, file.extension, undefined, resolvedAccentColor);
           this.tracker.setState(project.name, file.relativePath, {
             ...existingState,
             notionPageId: pageId,
@@ -625,6 +720,9 @@ export class SyncEngine {
 
     } catch (err) {
       logger.error(`    x ${file.relativePath}: ${(err as Error).message}`);
+      if (isVerbose() && (err as Error).stack) {
+        logger.debug(`    [STACK] ${(err as Error).stack}`);
+      }
       result.errors++;
     }
   }

@@ -1,6 +1,8 @@
 import { markdownToBlocks } from '@tryfabric/martian';
 import type { BlockObjectRequest } from '@notionhq/client/build/src/api-endpoints';
 import { ColumnConverter } from './ColumnConverter';
+import { convertFootnotes } from './FootnoteConverter';
+import { extractAdvancedBlocks, mergeSegments } from './AdvancedBlockConverter';
 
 export class MarkdownConverter {
   private columnConverter = new ColumnConverter();
@@ -20,18 +22,42 @@ export class MarkdownConverter {
       } as BlockObjectRequest];
     }
 
-    const sanitized = this.sanitizeLinks(markdown);
+    // 1. Extraction des notes de bas de page
+    const { body: withoutFootnotes, footnoteBlocks } = convertFootnotes(markdown);
 
-    if (this.columnConverter.hasColumns(sanitized)) {
-      return this.columnConverter.processMarkdown(sanitized, md => this.convertRaw(md));
-    }
+    // 2. Extraction des blocs avancés (alerts, equations, toggles)
+    const segments = extractAdvancedBlocks(withoutFootnotes);
 
-    return this.convertRaw(sanitized);
+    // 3. Conversion finale (martian + colonnes) pour chaque segment textuel
+    const contentBlocks = mergeSegments(segments, md => {
+      const preprocessed = this.preprocessInlineMarkdown(md);
+      const sanitized = this.sanitizeLinks(preprocessed);
+      if (this.columnConverter.hasColumns(sanitized)) {
+        return this.columnConverter.processMarkdown(sanitized, raw => this.convertRaw(raw));
+      }
+      return this.convertRaw(sanitized);
+    });
+
+    return [...contentBlocks, ...footnoteBlocks];
   }
 
   private convertRaw(markdown: string): BlockObjectRequest[] {
     if (!markdown.trim()) return [];
     return markdownToBlocks(markdown) as BlockObjectRequest[];
+  }
+
+  /**
+   * Prétraite les syntaxes inline non supportées nativement par martian :
+   * - `^texte^` (superscript) → ``^texte^`` (code inline, rendu visuel)
+   * - `~texte~` (subscript, hors ~~barré~~) → ``~texte~`` (code inline, rendu visuel)
+   * Le ~~strikethrough~~ GFM est déjà géré par martian.
+   */
+  private preprocessInlineMarkdown(markdown: string): string {
+    // Superscript : ^texte^ (ne pas toucher aux balises HTML ou code blocks)
+    let result = markdown.replace(/(?<![`\\])\^([^^\n`]+)\^/g, '`^$1^`');
+    // Subscript : ~texte~ mais pas ~~barré~~ ni `~code~`
+    result = result.replace(/(?<!~)~(?!~)([^~\n`]+)~(?!~)/g, '`~$1~`');
+    return result;
   }
 
   /**

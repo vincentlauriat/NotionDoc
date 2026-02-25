@@ -5,6 +5,9 @@ import { registerExportCommand } from './commands/export';
 import { registerOpenCommand } from './commands/open';
 import { registerStatusCommand } from './commands/status';
 import { registerConfigCommand } from './commands/config';
+import { registerRestoreCommand } from './commands/restore';
+import { registerPullCommand } from './commands/pull';
+import { registerDiffCommand } from './commands/diff';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { version } = require('../../package.json') as { version: string };
 
@@ -21,6 +24,9 @@ registerExportCommand(program);
 registerOpenCommand(program);
 registerStatusCommand(program);
 registerConfigCommand(program);
+registerRestoreCommand(program);
+registerPullCommand(program);
+registerDiffCommand(program);
 
 program.addHelpText('after', () => {
   const COL = 26;

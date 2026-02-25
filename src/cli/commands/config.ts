@@ -2,6 +2,7 @@ import { Command } from 'commander';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as readline from 'readline';
+import chalk from 'chalk';
 import { ConfigManager } from '../../config/ConfigManager';
 import { LocalProjectConfig } from '../../config/types';
 import { LOCAL_CONFIG_FILENAME } from '../../config/paths';
@@ -67,7 +68,7 @@ export function registerConfigCommand(program: Command): void {
 
   config
     .command('init')
-    .description('Create a local .notiondoc.json config in the current directory')
+    .description('Create a local .notiondoc.json config in the current directory (interactive wizard)')
     .action(async () => {
       const cwd = process.cwd();
       const localConfigPath = path.join(cwd, LOCAL_CONFIG_FILENAME);
@@ -81,52 +82,116 @@ export function registerConfigCommand(program: Command): void {
         // Fichier absent, on continue
       }
 
-      console.log('');
-      logger.info(`Creating ${LOCAL_CONFIG_FILENAME} in ${cwd}\n`);
+      const TOTAL_STEPS = 6;
+      const step = (n: number, label: string) => {
+        console.log('');
+        console.log(chalk.bold.cyan(`  Étape ${n}/${TOTAL_STEPS}`) + chalk.dim(` · ${label}`));
+        console.log(chalk.dim('  ' + '─'.repeat(44)));
+      };
 
+      console.log('');
+      console.log(chalk.bold.cyan('╔══════════════════════════════════════════════╗'));
+      console.log(chalk.bold.cyan('║') + chalk.bold('  NotionDoc — Initialisation du projet        ') + chalk.bold.cyan('║'));
+      console.log(chalk.bold.cyan('╚══════════════════════════════════════════════╝'));
+      console.log(chalk.dim(`  Répertoire : ${cwd}`));
+
+      // Étape 1 : Nom du projet
+      step(1, 'Nom du projet');
       const defaultName = path.basename(cwd);
-      const nameInput = await prompt(`Project name [default: ${defaultName}]: `);
+      const nameInput = await prompt(`  Nom [défaut : ${chalk.yellow(defaultName)}] : `);
       const name = nameInput || defaultName;
 
-      const notionInput = await prompt('Notion page URL or ID: ');
-      const notionParentPageId = extractNotionId(notionInput);
-
-      if (!notionParentPageId || !isValidNotionId(notionParentPageId)) {
-        logger.error('Invalid Notion page URL or ID.');
-        process.exit(1);
+      // Étape 2 : Page Notion parente
+      step(2, 'Page Notion parente');
+      console.log(chalk.dim('  Collez l\'URL ou l\'ID de la page Notion cible.'));
+      let notionParentPageId = '';
+      while (true) {
+        const notionInput = await prompt('  URL ou ID Notion : ');
+        const extracted = extractNotionId(notionInput);
+        if (extracted && isValidNotionId(extracted)) {
+          notionParentPageId = extracted;
+          if (notionInput !== extracted) {
+            logger.dim(`  ID extrait : ${extracted}`);
+          }
+          break;
+        }
+        logger.warn('  URL ou ID Notion invalide, réessayez.');
       }
 
-      if (notionInput !== notionParentPageId) {
-        logger.dim(`  Extracted ID: ${notionParentPageId}`);
-      }
-
-      const patternsInput = await prompt(
-        'File patterns [default: **/*.md,**/*.txt,**/*.json]: '
-      );
+      // Étape 3 : Patterns de fichiers
+      step(3, 'Patterns de fichiers à synchroniser');
+      console.log(chalk.dim('  Séparés par des virgules. Ex: **/*.md,**/*.txt'));
+      const patternsInput = await prompt(`  Patterns [défaut : ${chalk.yellow('**/*.md,**/*.txt,**/*.json')}] : `);
       const filePatterns = patternsInput
         ? patternsInput.split(',').map(s => s.trim()).filter(Boolean)
         : ['**/*.md', '**/*.txt', '**/*.json'];
 
-      const excludeInput = await prompt(
-        'Exclude patterns [default: node_modules/**,dist/**,.git/**,_bmad/**]: '
-      );
+      // Étape 4 : Patterns d'exclusion
+      step(4, 'Patterns d\'exclusion');
+      console.log(chalk.dim('  Fichiers et dossiers à ignorer lors de la sync.'));
+      const excludeInput = await prompt(`  Exclusions [défaut : ${chalk.yellow('node_modules/**,dist/**,.git/**')}] : `);
       const exclude = excludeInput
         ? excludeInput.split(',').map(s => s.trim()).filter(Boolean)
-        : ['node_modules/**', 'dist/**', '.git/**', '_bmad/**'];
+        : ['node_modules/**', 'dist/**', '.git/**'];
+
+      // Étape 5 : Options avancées
+      step(5, 'Options avancées');
+
+      const directionInput = await prompt(`  Direction de sync — push / bidirectional [défaut : ${chalk.yellow('push')}] : `);
+      const syncDirection: 'push' | 'bidirectional' =
+        directionInput.toLowerCase() === 'bidirectional' ? 'bidirectional' : 'push';
+
+      const archiveInput = await prompt(`  Archiver les pages orphelines sur Notion ? o/n [défaut : ${chalk.yellow('o')}] : `);
+      const autoArchiveOrphans = archiveInput.toLowerCase() !== 'n';
+
+      const tocInput = await prompt(`  Ajouter une table des matières automatique ? o/n [défaut : ${chalk.yellow('n')}] : `);
+      const enableToc = tocInput.toLowerCase() === 'o';
+
+      // Étape 6 : Template JSON (optionnel)
+      step(6, 'Fichier de template JSON (optionnel)');
+      console.log(chalk.dim('  Chemin relatif vers un fichier .json de templates Notion.'));
+      console.log(chalk.dim('  Variables disponibles : {{title}}, {{filename}}, {{date}}, {{author}}, {{projectName}}, {{extension}}, {{datetime}}'));
+      const templateInput = await prompt('  Chemin du template [Entrée pour ignorer] : ');
+
+      // Récapitulatif
+      console.log('');
+      console.log(chalk.bold.cyan('  ─── Récapitulatif ──────────────────────────────'));
+      console.log(`  ${chalk.dim('Nom du projet  :')} ${chalk.white(name)}`);
+      console.log(`  ${chalk.dim('Page Notion    :')} ${chalk.white(notionParentPageId)}`);
+      console.log(`  ${chalk.dim('Patterns       :')} ${chalk.white(filePatterns.join(', '))}`);
+      console.log(`  ${chalk.dim('Exclusions     :')} ${chalk.white(exclude.join(', '))}`);
+      console.log(`  ${chalk.dim('Direction sync :')} ${chalk.white(syncDirection)}`);
+      console.log(`  ${chalk.dim('Archive orphel :')} ${chalk.white(autoArchiveOrphans ? 'oui' : 'non')}`);
+      console.log(`  ${chalk.dim('Table matières :')} ${chalk.white(enableToc ? 'oui' : 'non')}`);
+      if (templateInput) {
+        console.log(`  ${chalk.dim('Template JSON  :')} ${chalk.white(templateInput)}`);
+      }
+      console.log(chalk.bold.cyan('  ────────────────────────────────────────────────'));
+      console.log('');
+
+      const confirm = await prompt(`  Créer ${chalk.yellow(LOCAL_CONFIG_FILENAME)} ? [O/n] : `);
+      if (confirm.toLowerCase() === 'n') {
+        logger.warn('Initialisation annulée.');
+        process.exit(0);
+      }
 
       const localConfig: LocalProjectConfig = {
         name,
         notionParentPageId,
         filePatterns,
         exclude,
+        syncDirection,
+        autoArchiveOrphans,
+        enableToc,
+        ...(templateInput ? { templateFile: templateInput } : {}),
       };
 
       await fs.writeFile(localConfigPath, JSON.stringify(localConfig, null, 2), 'utf-8');
 
-      logger.success(`${LOCAL_CONFIG_FILENAME} created successfully.`);
-      logger.dim(`Run \`notiondoc sync\` from this directory to start syncing.`);
-      logger.dim(`\nNote: consider adding ${LOCAL_CONFIG_FILENAME} to your .gitignore`);
-      logger.dim(`if your Notion page ID is sensitive.`);
+      console.log('');
+      logger.success(`${LOCAL_CONFIG_FILENAME} créé avec succès.`);
+      logger.dim(`Lancez \`notiondoc sync\` depuis ce répertoire pour démarrer la synchronisation.`);
+      logger.dim(`\nConseil : ajoutez ${LOCAL_CONFIG_FILENAME} à votre .gitignore si l'ID de page est sensible.`);
     });
 
   config

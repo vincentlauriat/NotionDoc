@@ -1,5 +1,7 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
+import * as os from 'os';
+import { execSync } from 'child_process';
 import { ScannedFile } from './FileScanner';
 import { PageCreator } from '../notion/PageCreator';
 import { MarkdownConverter } from '../converters/MarkdownConverter';
@@ -13,12 +15,22 @@ import { ExcelConverter } from '../converters/ExcelConverter';
 import { PdfConverter } from '../converters/PdfConverter';
 import { MentionConverter } from '../converters/MentionConverter';
 import { MediaProcessor } from './MediaProcessor';
+import { parseFrontmatter } from '../converters/FrontmatterParser';
 import { computeHash, computeHashBuffer } from '../utils/hash';
 import { ProjectConfig } from '../config/types';
 import type { BlockObjectRequest } from '@notionhq/client/build/src/api-endpoints';
 
 // Extensions nécessitant une lecture binaire (Buffer) plutôt que texte UTF-8
 const BINARY_EXTENSIONS = new Set(['xlsx', 'xls', 'ods', 'pdf']);
+
+/** Retourne le nom d'auteur depuis git config ou le nom d'utilisateur OS. */
+function getAuthor(): string {
+  try {
+    return execSync('git config user.name', { encoding: 'utf-8', stdio: ['pipe', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return os.userInfo().username;
+  }
+}
 
 export class FileProcessor {
   public readonly notionAccessToken: string;
@@ -95,10 +107,27 @@ export class FileProcessor {
    */
   async toNotionBlocks(file: ScannedFile, content: string, project?: ProjectConfig): Promise<BlockObjectRequest[]> {
     let contentBlocks: BlockObjectRequest[];
+
+    // Extraction du frontmatter YAML pour les fichiers Markdown
+    let effectiveContent = content;
+    let frontmatterTitle: string | undefined;
+    let frontmatterTemplate: string | undefined;
+    let frontmatterToc: boolean | undefined;
+    let frontmatterAccentColor: string | undefined;
+
+    if (file.extension === 'md') {
+      const { frontmatter, body } = parseFrontmatter(content);
+      effectiveContent = body;
+      frontmatterTitle = frontmatter.title as string | undefined;
+      frontmatterTemplate = frontmatter.template as string | undefined;
+      frontmatterToc = frontmatter.toc as boolean | undefined;
+      frontmatterAccentColor = frontmatter.accentColor as string | undefined;
+    }
+
     switch (file.extension) {
       case 'md': {
         const processedMarkdown = await this.mediaProcessor.processMarkdown(
-          content,
+          effectiveContent,
           path.dirname(file.absolutePath)
         );
         contentBlocks = this.markdownConverter.convert(processedMarkdown);
@@ -130,27 +159,35 @@ export class FileProcessor {
         break;
     }
 
-    const metadataBlocks = this.getMetadataBlocks(file);
+    // La couleur frontmatter prime sur la couleur projet
+    const resolvedAccentColor = frontmatterAccentColor ?? project?.accentColor;
+    const metadataBlocks = this.getMetadataBlocks(file, resolvedAccentColor);
 
     // Blocs de template (insérés avant le contenu, après les métadonnées)
-    const templateName = project?.defaultTemplate;
+    const templateName = frontmatterTemplate ?? project?.defaultTemplate;
+    const now = new Date();
     const templateBlocks = templateName
       ? this.templateManager.apply(templateName, {
           title: file.filename,
           filename: file.relativePath,
-          date: new Date().toLocaleDateString(),
+          extension: file.extension,
+          date: now.toLocaleDateString(),
+          datetime: now.toISOString().slice(0, 19),
+          author: getAuthor(),
+          projectName: project?.name ?? '',
         })
       : [];
 
-    // Table des matières (insérée après les métadonnées + template, avant le contenu)
+    // Table des matières : frontmatter.toc prime sur project.enableToc
+    const enableToc = frontmatterToc !== undefined ? frontmatterToc : (project?.enableToc ?? false);
     const tocBlocks =
-      project?.enableToc && this.tocGenerator.shouldGenerate(contentBlocks, project.tocMinHeadings)
+      enableToc && this.tocGenerator.shouldGenerate(contentBlocks, project?.tocMinHeadings)
         ? this.tocGenerator.generate()
         : [];
 
     // Résolution des mentions @ dans les fichiers Markdown
     const finalContentBlocks =
-      file.extension === 'md' && this.mentionConverter.hasMentions(content)
+      file.extension === 'md' && this.mentionConverter.hasMentions(effectiveContent)
         ? this.mentionConverter.resolveMentionsInBlocks(contentBlocks)
         : contentBlocks;
 
@@ -162,14 +199,15 @@ export class FileProcessor {
     title: string,
     blocks: BlockObjectRequest[],
     extension?: string,
-    folderRelPath?: string
+    folderRelPath?: string,
+    accentColor?: string
   ): Promise<string> {
     const icon = extension ? this.getIconForExtension(extension) : '📁';
     const cover = this.getCoverForExtension(extension || 'folder');
 
     let finalBlocks = blocks;
     if (blocks.length === 0 && folderRelPath) {
-      finalBlocks = this.getFolderMetadataBlocks(folderRelPath);
+      finalBlocks = this.getFolderMetadataBlocks(folderRelPath, accentColor);
     }
 
     return this.pageCreator.create(parentPageId, title, finalBlocks, icon, cover);
@@ -180,17 +218,18 @@ export class FileProcessor {
     title: string,
     blocks: BlockObjectRequest[],
     extension?: string,
-    folderRelPath?: string
+    folderRelPath?: string,
+    accentColor?: string
   ): Promise<void> {
     const icon = extension ? this.getIconForExtension(extension) : undefined;
     const cover = this.getCoverForExtension(extension || 'folder');
 
     let finalBlocks = blocks;
     if (blocks.length === 0 && folderRelPath) {
-      finalBlocks = this.getFolderMetadataBlocks(folderRelPath);
+      finalBlocks = this.getFolderMetadataBlocks(folderRelPath, accentColor);
     }
 
-    return this.pageCreator.update(pageId, title, finalBlocks, icon, cover);
+    await this.pageCreator.smartUpdate(pageId, title, finalBlocks, icon, cover);
   }
 
   private getIconForExtension(extension: string): string {
@@ -231,7 +270,7 @@ export class FileProcessor {
     }
   }
 
-  private getFolderMetadataBlocks(folderRelPath: string): BlockObjectRequest[] {
+  private getFolderMetadataBlocks(folderRelPath: string, accentColor?: string): BlockObjectRequest[] {
     const now = new Date().toLocaleString();
     return [
       {
@@ -244,7 +283,7 @@ export class FileProcessor {
         type: 'callout',
         callout: {
           icon: { type: 'emoji', emoji: '📁' },
-          color: 'gray_background',
+          color: (accentColor ?? 'gray_background') as any,
           rich_text: [
             {
               type: 'text',
@@ -264,7 +303,7 @@ export class FileProcessor {
     ];
   }
 
-  private getMetadataBlocks(file: ScannedFile): BlockObjectRequest[] {
+  private getMetadataBlocks(file: ScannedFile, accentColor?: string): BlockObjectRequest[] {
     const now = new Date().toLocaleString();
     return [
       {
@@ -277,7 +316,7 @@ export class FileProcessor {
         type: 'callout',
         callout: {
           icon: { type: 'emoji', emoji: this.getIconForExtension(file.extension) as any },
-          color: this.getColorForExtension(file.extension) as any,
+          color: (accentColor ?? this.getColorForExtension(file.extension)) as any,
           rich_text: [
             {
               type: 'text',
@@ -295,6 +334,20 @@ export class FileProcessor {
         divider: {},
       } as BlockObjectRequest,
     ];
+  }
+
+  /**
+   * Extrait les métadonnées du frontmatter YAML d'un fichier Markdown.
+   * Retourne un objet vide pour les autres extensions.
+   */
+  getFileOverrides(file: ScannedFile, content: string): { title?: string; cover?: string; accentColor?: string } {
+    if (file.extension !== 'md') return {};
+    const { frontmatter } = parseFrontmatter(content);
+    const result: { title?: string; cover?: string; accentColor?: string } = {};
+    if (frontmatter.title) result.title = frontmatter.title as string;
+    if (frontmatter.cover) result.cover = frontmatter.cover as string;
+    if (frontmatter.accentColor) result.accentColor = frontmatter.accentColor as string;
+    return result;
   }
 
   async convertNotionToMarkdown(pageId: string): Promise<string> {

@@ -10,6 +10,7 @@ export interface ProjectConfig {
   tocMinHeadings?: number;      // Nombre minimum de headings requis pour générer la TOC (défaut : 3)
   templateFile?: string;        // Chemin vers le fichier JSON de templates (relatif à sourcePath)
   defaultTemplate?: string;     // Nom du template appliqué par défaut à toutes les pages
+  accentColor?: string;         // Couleur d'accent des callouts (ex: 'blue_background', 'green_background')
 }
 
 export interface AppConfig {
@@ -28,6 +29,7 @@ export interface LocalProjectConfig {
   tocMinHeadings?: number;
   templateFile?: string;
   defaultTemplate?: string;
+  accentColor?: string;         // Couleur d'accent des callouts (ex: 'blue_background', 'green_background')
 }
 
 export interface SyncOptions {
@@ -37,6 +39,9 @@ export interface SyncOptions {
   noArchive?: boolean;      // Désactive l'archivage des orphelins (override autoArchiveOrphans)
   withComments?: boolean;   // Rapatrie les commentaires Notion (page et inline) dans les fichiers .md locaux
   pullOnly?: boolean;       // Mode export : tire Notion → local uniquement, sans pousser de fichiers locaux ni archiver
+  verbose?: boolean;        // Affiche les détails des appels API, décisions push/pull/skip et erreurs complètes
+  targetFile?: string;      // Chemin absolu : synchronise uniquement ce fichier
+  conflictMode?: 'local' | 'notion' | 'interactive'; // Résolution des conflits (défaut: 'local')
 }
 
 export interface SyncResult {
