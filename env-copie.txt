@@ -1,0 +1,4 @@
+# Notion Internal Integration Token
+# Créé sur https://www.notion.so/my-integrations.  d1
+NOTION_TOKEN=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
+IMGBB_API_KEY=d1624bce3596ba58903fde5ef3c39fc0
