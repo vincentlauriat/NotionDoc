@@ -43,11 +43,6 @@ Voici une liste d'idées pour améliorer l'outil et étendre ses fonctionnalité
 
 - [x] **Support Excel/CSV** : Ajouter un convertisseur dédié pour transformer des feuilles de calcul en tables Notion natives.
 - [x] **Extraction PDF** : Pouvoir importer le contenu texte de fichiers PDF vers Notion.
-- [ ] **Notion Databases** : Synchroniser des fichiers CSV/JSON directement vers des bases de données Notion (propriétés typées : texte, nombre, date, sélection) plutôt que des pages simples.
-- [ ] **Support YAML** : Convertir des fichiers `.yaml`/`.yml` en pages Notion structurées (clé/valeur → tableau à deux colonnes ou blocs `toggle` imbriqués).
-- [ ] **Support HTML** : Ajouter un convertisseur HTML → blocs Notion pour les fichiers `.html` ou fragments extraits de sites web.
-- [ ] **Capture de pages web** : Commande `notiondoc import --url <url>` pour récupérer le contenu d'une URL, convertir le HTML en Markdown et l'insérer dans Notion (comme le Web Clipper Notion).
-- [ ] **Export format original** : En mode bidirectionnel, réexporter vers le format source original (CSV → CSV, non Markdown) quand c'est possible.
 
 ---
 
@@ -77,50 +72,20 @@ Voici une liste d'idées pour améliorer l'outil et étendre ses fonctionnalité
 
 ---
 
-## 📦 Distribution & Packaging
-
-- [x] **Package Homebrew** : Créer un tap Homebrew (`brew tap vincentlauriat/notiondoc && brew install notiondoc`).
-- [ ] **Publication npm** : Configurer `package.json` pour `npm publish` (champ `files`, `publishConfig`, `keywords`) afin que `npm install -g notiondoc` fonctionne depuis le registre sans cloner le repo.
-- [ ] **Script de release automatisé** : Script qui bumpe la version dans `package.json`, crée le tag git, génère la GitHub Release, calcule le SHA256 et met à jour la formula Homebrew en une seule commande.
-- [ ] **Binaires pré-compilés** : Utiliser `pkg` ou Node.js SEA pour distribuer un binaire standalone sans dépendance Node.js requise (facilite le packaging Homebrew et réduit la taille).
-
----
-
-## 🧪 Qualité & Tests
-
-- [ ] **Tests unitaires** : Mettre en place Jest ou Vitest avec des tests pour les convertisseurs (MarkdownConverter, ExcelConverter, CsvConverter), le SyncEngine et le RenameDetector — zéro test actuellement, risque de régressions.
-- [ ] **Tests d'intégration** : Tester le cycle complet push/pull avec un workspace Notion de test (token dédié).
-- [ ] **ESLint + Prettier** : Ajouter un linter et un formateur de code, avec scripts `npm run lint` et `npm run format`.
-- [ ] **Husky / pre-commit hooks** : Bloquer les commits si le build TypeScript échoue ou si les tests sont en erreur.
-- [ ] **GitHub Action de CI** : Ajouter un workflow `ci.yml` qui build et lance les tests à chaque PR.
-
----
-
-## ⚡ Performance & Architecture
-
-- [ ] **Uploads d'images en parallèle** : Paralléliser les uploads ImgBB (actuellement séquentiels) avec une concurrence configurable (ex. 3 uploads simultanés) pour réduire la durée de sync sur les docs riches en images.
-- [ ] **Cache ImgBB par hash d'image** : Éviter de ré-uploader une image déjà publiée en conservant un mapping `hash → url` persisté localement (`~/.config/notiondoc/imgbb-cache.json`).
-- [ ] **Sync incrémentale multi-projet** : Détecter quels projets ont des fichiers modifiés avant de lancer la sync complète et ne traiter que ceux-là (utile en mode watch multi-projet).
-- [ ] **Worker threads pour les conversions lourdes** : Déplacer les conversions PDF/Excel dans un worker Node.js séparé pour ne pas bloquer la boucle d'événements lors de fichiers volumineux.
-- [ ] **Parallélisation de la sync** : Traiter plusieurs fichiers en parallèle (pool de N workers) au lieu d'un traitement séquentiel, avec respect du rate-limit Notion.
-- [ ] **Respect du header `Retry-After`** : L'API Notion retourne un header `Retry-After` sur les 429 — l'utiliser au lieu du délai fixe de 350ms pour un backoff plus précis.
-
----
-
 ## 🔐 Sécurité & Configuration
 
-- [ ] **Chiffrement du token Notion** : Stocker le token d'intégration chiffré dans le keychain système (via `keytar`) plutôt qu'en clair dans `~/.config/notiondoc/config.json`.
-- [ ] **Validation schema JSON des templates** : Valider les fichiers de templates contre un JSON Schema lors du chargement pour afficher des erreurs explicites en cas de structure invalide.
+- [x] **Chiffrement du token Notion** : Stocker le token d'intégration chiffré dans le keychain système (via `keytar`) plutôt qu'en clair dans `~/.config/notiondoc/config.json`.
+- [x] **Validation schema JSON des templates** : Valider les fichiers de templates contre un JSON Schema lors du chargement pour afficher des erreurs explicites en cas de structure invalide.
 - [ ] **Support OAuth Notion** : Permettre l'authentification via le flux OAuth de Notion (pour les intégrations publiques) en plus de l'Integration Token existant.
-- [ ] **Validation du format de l'ID Notion** : Vérifier que `notionParentPageId` est un UUID valide dès la configuration, avant le premier appel API.
-- [ ] **Sauvegarde automatique du sync-state** : Créer un backup de `sync-state.json` avant chaque sync pour permettre un rollback en cas de corruption.
+- [x] **Validation du format de l'ID Notion** : Vérifier que `notionParentPageId` est un UUID valide dès la configuration, avant le premier appel API.
+- [x] **Sauvegarde automatique du sync-state** : Créer un backup de `sync-state.json` avant chaque sync pour permettre un rollback en cas de corruption.
 
 ---
 
 ## 🔔 Intégrations & Notifications
 
 - [ ] **Webhook Notion → local** : Serveur local optionnel (`notiondoc serve`) qui écoute les webhooks Notion (modifications de pages) pour déclencher automatiquement un pull lors de changements côté Notion.
-- [ ] **Notification desktop** : Afficher une notification système (`node-notifier`) à la fin d'une sync en mode watch pour indiquer succès ou erreurs sans garder le terminal visible.
+- [x] **Notification desktop** : Afficher une notification système (`node-notifier`) à la fin d'une sync en mode watch pour indiquer succès ou erreurs sans garder le terminal visible.
 - [ ] **Intégration Slack/Discord** : Option pour poster un résumé de sync dans un canal Slack ou Discord via webhook (utile pour les équipes utilisant NotionDoc en CI/CD).
 
 ---
@@ -129,4 +94,79 @@ Voici une liste d'idées pour améliorer l'outil et étendre ses fonctionnalité
 
 - [ ] **Système de plugins** : Permettre d'enregistrer des convertisseurs custom via un fichier de configuration (ex. `plugins: ["./my-converter.js"]`) pour supporter des formats propriétaires sans modifier le core.
 - [ ] **Extension VSCode** : Plugin VSCode avec un bouton "Sync to Notion" dans la barre d'état et un raccourci clavier pour synchroniser le fichier courant.
-- [ ] **Support multi-workspace** : Gérer plusieurs workspaces Notion (tokens différents) dans la même installation pour les utilisateurs travaillant sur plusieurs organisations.
+- [x] **Support multi-workspace** : Gérer plusieurs workspaces Notion (tokens différents) dans la même installation pour les utilisateurs travaillant sur plusieurs organisations.
+
+---
+
+## 🩺 Diagnostic & Maintenabilité
+
+- [ ] **`notiondoc doctor`** : Commande de diagnostic qui vérifie l'ensemble de la chaîne — validité du token, accessibilité des pages parentes, version de Node, présence du keychain, quota ImgBB — et affiche un rapport coloré avec suggestions de correction pour chaque problème détecté.
+- [ ] **`notiondoc template validate <fichier>`** : Commande standalone pour valider un fichier de template JSON sans lancer une sync — utile lors de l'écriture de templates complexes.
+- [ ] **Audit log des appels API** : Écrire optionnellement un fichier `~/.config/notiondoc/api-audit.log` avec timestamp, endpoint, durée et code de réponse pour chaque appel Notion — facilite le diagnostic des lenteurs et des 429.
+- [ ] **`notiondoc config migrate`** : Commande pour migrer automatiquement la config entre versions majeures (ex. v1 → v2) avec sauvegarde de l'ancien fichier.
+- [ ] **Détection d'expiration du token** : Détecter les erreurs `401 unauthorized` et proposer proactivement `notiondoc auth login` plutôt qu'afficher une erreur cryptique.
+- [ ] **`notiondoc sync --dry-run --json`** : Combiner les deux flags pour produire un diff machine-readable — utile pour les scripts qui veulent vérifier s'il y a des changements à pousser avant de décider de lancer une sync.
+
+---
+
+## 🏗️ Notion Avancé
+
+- [ ] **Sync vers Notion Databases** : Permettre de synchroniser des fichiers CSV/JSON directement vers une base de données Notion (propriétés typées : texte, nombre, date, sélect) plutôt que des pages simples. Nécessite une option `databaseId` dans la config projet.
+- [ ] **Covers et icônes depuis le frontmatter** : Lire `cover: https://...` et `icon: 🚀` dans le YAML frontmatter et les appliquer à la page Notion correspondante via l'API.
+- [ ] **Préservation des commentaires inline Notion** : Lors d'une mise à jour de page, conserver les commentaires inline existants (actuellement effacés car les blocs sont recréés).
+- [ ] **Rotation de token / détection d'expiration OAuth** : Implémenter le refresh token OAuth pour renouveler automatiquement l'accès sans `notiondoc auth login` manuel.
+- [ ] **Wikilinks Obsidian `[[page]]`** : Convertir la syntaxe `[[NomDePage]]` en lien Notion vers la page correspondante (si elle est trackée dans le sync-state).
+- [ ] **Sync des propriétés de base de données** : En mode bidirectionnel vers une Database Notion, lire/écrire les propriétés (Status, Tags, Date) depuis/vers le frontmatter YAML du fichier local.
+
+---
+
+## 🖥️ CLI & Ergonomie
+
+- [ ] **Autocomplétion shell** : Générer des scripts de complétion pour bash, zsh et fish (`notiondoc completion bash >> ~/.bashrc`) pour autocompléter les commandes, options et noms de projets.
+- [ ] **`notiondoc sync --since <date>`** : Ne synchroniser que les fichiers modifiés après une date donnée (ex. `--since 2024-01-01` ou `--since 7d`) — utile pour les repos avec beaucoup de fichiers stables.
+- [ ] **`notiondoc sync --pattern <glob>`** : Filtrer les fichiers à synchroniser par pattern ad hoc au niveau CLI, sans modifier la config projet (ex. `notiondoc sync --pattern "docs/api/**"`).
+- [ ] **Auto-détection de `.notiondoc.json` dans les dossiers parents** : Si le répertoire courant ne contient pas de config locale, remonter dans l'arborescence (comme `git` remonte pour trouver `.git`) plutôt que de tomber sur la config globale.
+- [ ] **`notiondoc status --json`** : Sortie JSON pour la commande `status` — nombre de fichiers trackés, dernière sync, pages en conflit — exploitable par des scripts ou dashboards.
+- [ ] **Man page** : Générer une man page (`man notiondoc`) depuis la définition Commander.js pour une intégration complète dans les environnements Unix.
+- [ ] **`notiondoc init`** : Alias de haut niveau pour `notiondoc config init` — plus naturel comme première commande après installation.
+- [ ] **Fichier `.notiondocrc`** : Support d'un fichier de configuration globale des options CLI (verbosité par défaut, mode conflit, format de rapport) dans `~/.notiondocrc` ou `~/.config/notiondoc/rc.json`.
+
+---
+
+## 📦 Formats de fichiers (suite)
+
+- [ ] **Support YAML** : Convertir des fichiers `.yaml`/`.yml` en pages Notion structurées (clé/valeur → tableau à deux colonnes ou blocs `toggle` imbriqués).
+- [ ] **Support HTML** : Ajouter un convertisseur HTML → blocs Notion pour les fichiers `.html` ou fragments extraits de sites web.
+- [ ] **Capture de pages web** : Commande `notiondoc import --url <url>` pour récupérer le contenu d'une URL, convertir le HTML en Markdown et l'insérer dans Notion (comme le Web Clipper Notion).
+- [ ] **Import Word (.docx)** : Convertir des fichiers `.docx` en pages Notion via `mammoth.js` (HTML intermédiaire → blocs Notion) — format très courant en entreprise.
+- [ ] **Export format original** : En mode bidirectionnel, réexporter vers le format source original (CSV → CSV, non Markdown) quand c'est possible.
+
+---
+
+## ⚡ Performance (suite)
+
+- [ ] **Uploads d'images en parallèle** : Paralléliser les uploads ImgBB (actuellement séquentiels) avec une concurrence configurable (ex. 3 simultanés) pour réduire la durée de sync sur les docs riches en images.
+- [ ] **Cache ImgBB par hash d'image** : Éviter de ré-uploader une image déjà publiée en conservant un mapping `hash → url` persisté dans `~/.config/notiondoc/imgbb-cache.json`.
+- [ ] **Worker threads pour les conversions lourdes** : Déplacer les conversions PDF/Excel dans un worker Node.js séparé pour ne pas bloquer la boucle d'événements lors de fichiers volumineux.
+- [ ] **Parallélisation de la sync** : Traiter plusieurs fichiers en parallèle (pool de N workers) avec respect du rate-limit Notion (3 req/s).
+- [ ] **Respect du header `Retry-After`** : Utiliser le header `Retry-After` des réponses 429 pour un backoff précis au lieu du délai fixe de 350ms.
+- [ ] **Sync incrémentale multi-projet** : En mode watch, détecter quels projets ont des fichiers modifiés avant de lancer un scan complet et ne traiter que ceux-là.
+
+---
+
+## 🧪 Qualité & Tests
+
+- [ ] **Tests unitaires** : Mettre en place Vitest avec tests pour les convertisseurs (MarkdownConverter, ExcelConverter, CsvConverter), SyncEngine, SyncTracker et RenameDetector — zéro test actuellement.
+- [ ] **Tests d'intégration** : Tester le cycle complet push/pull avec un workspace Notion de test dédié (token d'intégration isolé).
+- [ ] **ESLint + Prettier** : Ajouter un linter et formateur, scripts `npm run lint` et `npm run format`.
+- [ ] **Husky / pre-commit hooks** : Bloquer les commits si le build TypeScript échoue.
+- [ ] **GitHub Action de CI** : Workflow `ci.yml` qui build et lance les tests à chaque PR.
+
+---
+
+## 📦 Distribution & Packaging
+
+- [x] **Package Homebrew** : Créer un tap Homebrew (`brew tap vincentlauriat/notiondoc && brew install notiondoc`).
+- [ ] **Publication npm** : Configurer `package.json` pour `npm publish` (champ `files`, `publishConfig`, `keywords`) afin que `npm install -g notiondoc` fonctionne depuis le registre sans cloner le repo.
+- [ ] **Script de release automatisé** : Script qui bumpe la version dans `package.json`, crée le tag git, génère la GitHub Release, calcule le SHA256 et met à jour la formula Homebrew en une seule commande.
+- [ ] **Binaires pré-compilés** : Utiliser `pkg` ou Node.js SEA pour distribuer un binaire standalone sans dépendance Node.js (facilite le packaging Homebrew et réduit la friction d'installation).
