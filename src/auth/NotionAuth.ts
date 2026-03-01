@@ -76,7 +76,7 @@ export class NotionAuth {
     logger.info('Exchanging authorization code for access token...');
     const tokenData = await this.exchangeCodeForToken(code);
 
-    await this.tokenStore.save(tokenData);
+    await this.tokenStore.saveWorkspace(tokenData);
     return { ...tokenData, stored_at: new Date().toISOString() };
   }
 

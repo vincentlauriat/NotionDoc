@@ -275,6 +275,7 @@ export function registerConfigCommand(program: Command): void {
         'tocMinHeadings',
         'templateFile',
         'defaultTemplate',
+        'workspaceId',
       ];
 
       if (!VALID_KEYS.includes(key)) {

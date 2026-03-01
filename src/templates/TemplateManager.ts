@@ -1,7 +1,12 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
+import Ajv from 'ajv';
 import type { BlockObjectRequest } from '@notionhq/client/build/src/api-endpoints';
 import { Template, TemplateMap } from './types';
+import templateSchema from './templateSchema.json';
+
+const ajv = new Ajv();
+const validateTemplate = ajv.compile(templateSchema);
 
 export class TemplateManager {
   private templates: TemplateMap = {};
@@ -9,6 +14,7 @@ export class TemplateManager {
   /**
    * Charge un fichier JSON de templates depuis le disque.
    * Le chemin est résolu relativement au sourcePath du projet.
+   * Valide le fichier contre le JSON Schema avant de l'utiliser.
    */
   async load(templateFile: string, basePath: string): Promise<void> {
     const fullPath = path.isAbsolute(templateFile)
@@ -16,7 +22,19 @@ export class TemplateManager {
       : path.resolve(basePath, templateFile);
 
     const raw = await fs.readFile(fullPath, 'utf-8');
-    this.templates = JSON.parse(raw) as TemplateMap;
+    const parsed = JSON.parse(raw);
+
+    const valid = validateTemplate(parsed);
+    if (!valid) {
+      const errors = validateTemplate.errors ?? [];
+      const messages = errors.map(e => {
+        const loc = e.instancePath ? `à "${e.instancePath}"` : 'racine';
+        return `  - ${loc} : ${e.message}`;
+      }).join('\n');
+      throw new Error(`Template invalide dans "${path.basename(fullPath)}" :\n${messages}`);
+    }
+
+    this.templates = parsed as TemplateMap;
   }
 
   /**

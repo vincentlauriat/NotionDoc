@@ -6,13 +6,33 @@ import { logger } from '../../utils/logger';
 import { unarchivePage, getPage } from '../../notion/NotionClient';
 import { FileProcessor } from '../../sync/FileProcessor';
 import { SyncTracker } from '../../sync/SyncTracker';
+import { SYNC_STATE_BACKUP_PATH } from '../../config/paths';
 
 export function registerRestoreCommand(program: Command): void {
   program
-    .command('restore <pageId>')
+    .command('restore [pageId]')
     .description('Unarchive a Notion page and export its content to a local Markdown file.')
     .option('-o, --output <path>', 'Output file path (default: <title>.md in current directory)')
-    .action(async (pageId: string, options: { output?: string }) => {
+    .option('--sync-state', 'Restore sync-state.json from the last automatic backup instead of unarchiving a page.')
+    .action(async (pageId: string | undefined, options: { output?: string; syncState?: boolean }) => {
+      // Handle --sync-state flag: rollback sync state from backup
+      if (options.syncState) {
+        const tracker = new SyncTracker();
+        const restored = await tracker.restoreFromBackup();
+        if (restored) {
+          logger.success(`sync-state.json restauré depuis ${tracker.getBackupPath()}`);
+        } else {
+          logger.error(`Aucun backup trouvé à ${SYNC_STATE_BACKUP_PATH}`);
+          process.exit(1);
+        }
+        return;
+      }
+
+      if (!pageId) {
+        logger.error('Un pageId est requis. Utilisez --sync-state pour restaurer le sync-state.');
+        process.exit(1);
+      }
+
       let accessToken = process.env.NOTION_TOKEN;
 
       if (!accessToken) {

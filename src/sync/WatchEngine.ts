@@ -4,6 +4,7 @@ import { SyncEngine } from './SyncEngine';
 import { ProjectConfig, SyncResult } from '../config/types';
 import { logger } from '../utils/logger';
 import { ScannedFile } from './FileScanner';
+import { notify } from '../utils/Notifier';
 import fg from 'fast-glob';
 
 export class WatchEngine {
@@ -108,9 +109,16 @@ export class WatchEngine {
             if (result.created > 0 || result.updated > 0) {
                 // Persist tracker immediately in watch mode
                 await this.syncEngine['tracker'].persist();
+                const synced = result.created + result.updated;
+                notify(
+                  'NotionDoc',
+                  `${synced} fichier${synced > 1 ? 's' : ''} synchronisé${synced > 1 ? 's' : ''} — ${project.name}`,
+                  true
+                );
             }
-        } catch (err) {
+        } catch (err: any) {
             // File might have been deleted or inaccessible
+            notify('NotionDoc', `Erreur lors de la sync : ${err?.message ?? 'erreur inconnue'}`, false);
         }
     }
 

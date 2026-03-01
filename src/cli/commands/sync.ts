@@ -7,6 +7,8 @@ import { ConfigManager } from '../../config/ConfigManager';
 import { ProjectConfig, SyncResult } from '../../config/types';
 import { TokenStore } from '../../auth/TokenStore';
 import { logger, setJsonMode, setVerboseMode } from '../../utils/logger';
+import { isValidNotionId } from '../../utils/validators';
+import { getSyncStatePath, getSyncStateBackupPath } from '../../config/paths';
 
 export function registerSyncCommand(program: Command): void {
   program
@@ -24,19 +26,36 @@ export function registerSyncCommand(program: Command): void {
     .option('-v, --verbose', 'Show API calls, sync decisions and full error stacks')
     .option('--file <path>', 'Sync a single specific file (relative or absolute path)')
     .option('--conflict <mode>', 'Conflict resolution mode: local | notion | interactive (default: local)', 'local')
-    .action(async (projectName: string | undefined, options: { dryRun?: boolean; force?: boolean; bidirectional?: boolean; watch?: boolean; archive?: boolean; withComments?: boolean; report?: string | boolean; reportHistory?: string | boolean; json?: boolean; verbose?: boolean; file?: string; conflict?: string }) => {
+    .option('--workspace <id>', 'Use a specific workspace (overrides project config and default)')
+    .action(async (projectName: string | undefined, options: { dryRun?: boolean; force?: boolean; bidirectional?: boolean; watch?: boolean; archive?: boolean; withComments?: boolean; report?: string | boolean; reportHistory?: string | boolean; json?: boolean; verbose?: boolean; file?: string; conflict?: string; workspace?: string }) => {
       if (options.json) setJsonMode(true);
       if (options.verbose) setVerboseMode(true);
 
       let accessToken = process.env.NOTION_TOKEN;
       let tokenSource = '.env (NOTION_TOKEN)';
+      let resolvedWorkspaceId: string | undefined;
 
       if (!accessToken) {
         const tokenStore = new TokenStore();
-        const stored = await tokenStore.load();
-        if (stored?.access_token) {
-          accessToken = stored.access_token;
-          tokenSource = '~/.config/notiondoc/tokens.json (OAuth)';
+
+        if (options.workspace) {
+          // --workspace flag : charge le token du workspace spécifié
+          const stored = await tokenStore.loadWorkspace(options.workspace);
+          if (stored?.access_token) {
+            accessToken = stored.access_token;
+            resolvedWorkspaceId = stored.workspace_id;
+            tokenSource = `workspace "${stored.workspace_name}" (${options.workspace})`;
+          } else {
+            logger.error(`Workspace "${options.workspace}" introuvable. Utilisez \`notiondoc auth list\`.`);
+            process.exit(1);
+          }
+        } else {
+          const stored = await tokenStore.load();
+          if (stored?.access_token) {
+            accessToken = stored.access_token;
+            resolvedWorkspaceId = stored.workspace_id;
+            tokenSource = `workspace par défaut "${stored.workspace_name}" (OAuth)`;
+          }
         }
       }
 
@@ -71,6 +90,17 @@ export function registerSyncCommand(program: Command): void {
         process.exit(0);
       }
 
+      // Validate Notion page IDs before starting
+      for (const project of projectsToSync) {
+        if (!isValidNotionId(project.notionParentPageId)) {
+          logger.error(
+            `ID Notion invalide pour le projet "${project.name}" : "${project.notionParentPageId}". ` +
+            `Attendu : UUID (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx) ou 32 caractères hex.`
+          );
+          process.exit(1);
+        }
+      }
+
       if (options.dryRun) {
         logger.warn('Dry-run mode: no changes will be made to Notion.');
       }
@@ -88,6 +118,7 @@ export function registerSyncCommand(program: Command): void {
         verbose: options.verbose ?? false,
         targetFile: options.file ? path.resolve(options.file) : undefined,
         conflictMode: (options.conflict as 'local' | 'notion' | 'interactive') ?? 'local',
+        workspaceId: resolvedWorkspaceId,
       });
 
       let totalCreated = 0;

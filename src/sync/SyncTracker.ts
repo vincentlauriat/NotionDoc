@@ -1,6 +1,6 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import { SYNC_STATE_PATH } from '../config/paths';
+import { SYNC_STATE_PATH, SYNC_STATE_BACKUP_PATH } from '../config/paths';
 
 export interface FileSyncState {
   notionPageId: string;
@@ -28,14 +28,17 @@ interface PersistedState {
  */
 export class SyncTracker {
   private statePath: string;
+  private backupPath: string;
   private state: SyncStateMap = {};
   private folderState: FolderStateMap = {};
 
   /**
    * @param statePath - Path where the sync state JSON file is stored.
+   * @param backupPath - Path for the automatic backup (default: sync-state.backup.json).
    */
-  constructor(statePath: string = SYNC_STATE_PATH) {
+  constructor(statePath: string = SYNC_STATE_PATH, backupPath: string = SYNC_STATE_BACKUP_PATH) {
     this.statePath = statePath;
+    this.backupPath = backupPath;
   }
 
   /**
@@ -87,11 +90,39 @@ export class SyncTracker {
 
   /**
    * Persists the current sync state to disk as JSON.
+   * Creates a backup of the previous state before overwriting.
    */
   async persist(): Promise<void> {
     await fs.mkdir(path.dirname(this.statePath), { recursive: true });
+
+    // Backup existing state before overwriting
+    try {
+      await fs.copyFile(this.statePath, this.backupPath);
+    } catch {
+      // No existing file to backup — first run
+    }
+
     const data: PersistedState = { files: this.state, folders: this.folderState };
     await fs.writeFile(this.statePath, JSON.stringify(data, null, 2), 'utf-8');
+  }
+
+  /**
+   * Restores the sync state from the backup file.
+   * Returns true if the backup was successfully restored.
+   */
+  async restoreFromBackup(): Promise<boolean> {
+    try {
+      await fs.copyFile(this.backupPath, this.statePath);
+      await this.load();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Returns the path to the backup file. */
+  getBackupPath(): string {
+    return this.backupPath;
   }
 
   getProjectStates(projectName: string): FileSyncState[] {

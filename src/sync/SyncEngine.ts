@@ -13,6 +13,7 @@ import * as fs from 'fs/promises';
 import { computeHash } from '../utils/hash';
 import { FileSyncState } from './SyncTracker';
 import { SyncCheckpoint } from './SyncCheckpoint';
+import { getSyncStatePath, getSyncStateBackupPath } from '../config/paths';
 
 /**
  * Prompt interactif pour résoudre un conflit fichier local vs Notion.
@@ -188,7 +189,9 @@ export class SyncEngine {
    */
   constructor(accessToken: string, options: SyncOptions) {
     this.scanner = new FileScanner();
-    this.tracker = new SyncTracker();
+    const statePath = getSyncStatePath(options.workspaceId);
+    const backupPath = getSyncStateBackupPath(options.workspaceId);
+    this.tracker = new SyncTracker(statePath, backupPath);
     this.processor = new FileProcessor(accessToken);
     this.renameDetector = new RenameDetector();
     this.commentReader = new CommentReader(accessToken);
