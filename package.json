@@ -1,6 +1,6 @@
 {
   "name": "notiondoc",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Synchronize local Markdown/Text/JSON files to Notion pages",
   "license": "MIT",
   "main": "dist/index.js",
